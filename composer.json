@@ -1,12 +1,14 @@
 {
-    "name": "uams-web/statamic-addon-template",
-    "description": "Starting point for UAMS Statamic add-ons. Replace this description when you start an add-on from it.",
+    "name": "uams-web/aether-seo",
+    "description": "SEO fields, head tags, document titles, robots.txt, sitemaps and a metadata audit for Aether sites.",
     "keywords": [
         "statamic",
-        "statamic-addon"
+        "statamic-addon",
+        "seo",
+        "sitemap"
     ],
     "type": "statamic-addon",
-    "homepage": "https://github.com/UAMS-Web/statamic-addon-template",
+    "homepage": "https://github.com/UAMS-Web/aether-seo",
     "authors": [
         {
             "name": "UAMS Web Services"
@@ -17,27 +19,27 @@
         }
     ],
     "support": {
-        "issues": "https://github.com/UAMS-Web/statamic-addon-template/issues",
-        "source": "https://github.com/UAMS-Web/statamic-addon-template"
+        "issues": "https://github.com/UAMS-Web/aether-seo/issues",
+        "source": "https://github.com/UAMS-Web/aether-seo"
     },
     "autoload": {
         "psr-4": {
-            "UAMSWeb\\AddonTemplate\\": "src/"
+            "UAMSWeb\\Aether\\Seo\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "UAMSWeb\\AddonTemplate\\Tests\\": "tests/"
+            "UAMSWeb\\Aether\\Seo\\Tests\\": "tests/"
         }
     },
     "extra": {
         "statamic": {
-            "name": "Statamic Addon Template",
-            "description": "Replace this description when you start an add-on from the template."
+            "name": "Aether SEO",
+            "description": "SEO fields, head tags, document titles, robots.txt, sitemaps and a metadata audit for Aether sites."
         },
         "laravel": {
             "providers": [
-                "UAMSWeb\\AddonTemplate\\ServiceProvider"
+                "UAMSWeb\\Aether\\Seo\\ServiceProvider"
             ]
         },
         "composer-exit-on-patch-failure": true
