@@ -47,7 +47,7 @@ Skills: [`code-quality`](.claude/skills/code-quality/SKILL.md), [`decision-log`]
 
 ## About this repository
 
-A Statamic add-on (`uams-web/aether-seo`, namespace `UAMSWeb\Aether\Seo`). It is the home of the SEO layer for Aether sites, which the feature tickets bring in: the SEO entry fieldsets, the meta description, Open Graph and Twitter card tags, canonical URLs, meta robots, the document title registry, robots.txt, the cross-site sitemap index and a metadata audit command. It is a Composer library with no `artisan`, `.env`, database or front end of its own; a host application boots it through `extra.laravel.providers`. The `statamic-package-conventions` skill covers what that changes.
+A Statamic add-on (`uams-web/aether-seo`, namespace `UAMSWeb\Aether\Seo`). It is the home of the SEO layer for Aether sites, which the feature tickets bring in: the SEO fields on entries, the meta description, Open Graph and Twitter card tags, canonical URLs, meta robots, the document title registry, robots.txt, the cross-site sitemap index and a metadata audit command. It is a Composer library with no `artisan`, `.env`, database or front end of its own; a host application boots it through `extra.laravel.providers`. The `statamic-package-conventions` skill covers what that changes.
 
 ### Commands
 
