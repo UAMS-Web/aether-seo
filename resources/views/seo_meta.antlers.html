@@ -1,0 +1,64 @@
+{{#
+
+	@name SEO Meta
+	@desc The meta description and the Open Graph and Twitter card tags for the document
+	      head. `{{ aether_seo:description }}`, `{{ aether_seo:image }}` and
+	      `{{ aether_seo:keywords }}` choose the source fields from the `head` chains in
+	      `config/aether-seo.php`; this partial keeps the escaping and the guards. The
+	      `<title>`, robots, canonical and analytics tags are emitted elsewhere, so this
+	      partial does not repeat them. A host includes it with
+	      `{{ partial:aether-seo::seo_meta }}`.
+
+#}}
+
+	{{ $seo_description = {aether_seo:description} }}
+	{{ $seo_title = title ? title : site:name }}
+	{{# The tag returns the asset id, not the asset: Glide resolves the id and keeps the focal
+	    point, while an asset's augmented array makes `{{ glide }}` throw a TypeError that its own
+	    handler does not catch, failing every page that carries a social image. #}}
+	{{ $seo_image = {aether_seo:image} }}
+
+	{{# Every source is a plain-text field by design, but a value stored in a rich-text shape is
+	    a non-empty array, which is truthy and would reach `strip_tags` and fail the page. A
+	    non-string is dropped instead, so the tag it feeds is omitted. #}}
+	{{ if $seo_description | is_iterable }}
+		{{ $seo_description = '' }}
+	{{ /if }}
+	{{ if $seo_title | is_iterable }}
+		{{ $seo_title = site:name }}
+	{{ /if }}
+
+	{{ if $seo_description }}
+		<meta name="description" content="{{ $seo_description | strip_tags | entities | trim }}">
+	{{ /if }}
+
+	{{# Meta keywords, only for a collection `head.keywords` lists: comma-separated, each keyword
+	    with its own commas removed. #}}
+	{{ if {aether_seo:keywords} | length }}
+		{{ $seo_keywords = {aether_seo:keywords} }}
+		{{ if $seo_keywords | length }}
+			<meta name="keywords" content="{{ $seo_keywords }}{{ unless first }}, {{ /unless }}{{ value | replace(',', '') | strip_tags | entities | trim }}{{ /$seo_keywords }}">
+		{{ /if }}
+	{{ /if }}
+
+	{{# Open Graph #}}
+	<meta property="og:site_name" content="{{ site:name | entities }}">
+	<meta property="og:type" content="website">
+	<meta property="og:title" content="{{ $seo_title | strip_tags | entities | trim }}">
+	{{ if $seo_description }}
+		<meta property="og:description" content="{{ $seo_description | strip_tags | entities | trim }}">
+	{{ /if }}
+	<meta property="og:url" content="{{ permalink ? permalink : current_url }}">
+	{{ if $seo_image }}
+		<meta property="og:image" content="{{ glide :src="$seo_image" width="1200" height="630" fit="crop_focal" absolute="true" }}">
+	{{ /if }}
+
+	{{# Twitter card #}}
+	<meta name="twitter:card" content="{{ $seo_image ? 'summary_large_image' : 'summary' }}">
+	<meta name="twitter:title" content="{{ $seo_title | strip_tags | entities | trim }}">
+	{{ if $seo_description }}
+		<meta name="twitter:description" content="{{ $seo_description | strip_tags | entities | trim }}">
+	{{ /if }}
+	{{ if $seo_image }}
+		<meta name="twitter:image" content="{{ glide :src="$seo_image" width="1200" height="630" fit="crop_focal" absolute="true" }}">
+	{{ /if }}

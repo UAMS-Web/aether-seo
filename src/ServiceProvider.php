@@ -60,6 +60,34 @@ class ServiceProvider extends AddonServiceProvider
      */
     public function bootAddon(): void
     {
-        // Register the add-on's behavior here
+        // Fill each config section's missing keys from the add-on's defaults
+        $this->mergeSectionDefaults();
+    }
+
+    /**
+     * Fill the keys a host's config sections leave out from the add-on's defaults.
+     *
+     * Statamic merges the add-on's config by top-level section only, so a host that
+     * published the file before a section gained keys keeps the older, shorter
+     * section and would see none of the new defaults. A key the host sets, an empty
+     * list included, still wins.
+     */
+    private function mergeSectionDefaults(): void
+    {
+        // Read the add-on's own defaults and the merged config
+        $defaults = require __DIR__.'/../config/aether-seo.php';
+        $config = config('aether-seo');
+        if (! is_array($defaults) || ! is_array($config)) {
+            return;
+        }
+
+        // Add each default key a section is missing, keeping the host's values
+        foreach ($defaults as $section => $keys) {
+            if (is_array($keys) && is_array($config[$section] ?? null)) {
+                $config[$section] += $keys;
+            }
+        }
+
+        config(['aether-seo' => $config]);
     }
 }

@@ -2,7 +2,7 @@
 
 A Statamic add-on for the SEO layer of Aether sites: the SEO fields on entries, the meta description, Open Graph and Twitter card tags, canonical URLs, per-entry meta robots, the document title registry, `robots.txt`, the cross-site sitemap index and a metadata audit command.
 
-The add-on is new. So far it registers its service provider, its configuration and its view and fieldset namespaces, and serves the SEO entry fieldsets; the rest of the SEO code moves into it from the UAMS site in the tickets listed in [the issue tracker](https://github.com/UAMS-Web/aether-seo/issues).
+The add-on is new. So far it registers its service provider, its configuration and its view and fieldset namespaces, serves the SEO entry fieldsets and renders the meta description, Open Graph and Twitter card tags; the rest of the SEO code moves into it from the UAMS site in the tickets listed in [the issue tracker](https://github.com/UAMS-Web/aether-seo/issues).
 
 ## What this add-on owns
 
@@ -33,6 +33,26 @@ The field handles are the ones the UAMS site's own copies use, so values already
 ```
 
 The site keeps its own bare-handle copies until every add-on that imports them has switched.
+
+## Description, Open Graph and Twitter card tags
+
+A layout includes the tags in its `<head>`:
+
+```antlers
+{{ partial:aether-seo::seo_meta }}
+```
+
+The partial writes the meta description, the Open Graph tags (`og:site_name`, `og:type`, `og:title`, `og:description`, `og:url`, `og:image`) and the Twitter card tags (`twitter:card`, `twitter:title`, `twitter:description`, `twitter:image`). It writes no `<title>`, robots, canonical or analytics tag. Markup is stripped and entities are encoded in every value, and a description or title stored as rich text is dropped rather than failing the page.
+
+The `head` section of [`config/aether-seo.php`](config/aether-seo.php) chooses the source fields:
+
+| Key | Default | What it does |
+| --- | --- | --- |
+| `description` | `excerpt`, `bio_short`, `spotlight_auto_excerpt` | The first field with a value feeds the three description tags. |
+| `image` | `featured_image_16_9`, `featured_image`, `spotlight_featured_image` | The first asset feeds `og:image` and `twitter:image`, served through Glide at 1200x630 cropped to its focal point. |
+| `keywords` | `clinical_expertise` reads `alternate_name` rows by `text` | A meta keywords tag, only for the collections listed. |
+
+The `aether_seo:description`, `aether_seo:image` and `aether_seo:keywords` tags return the chosen values, for a layout that builds its own tags.
 
 ## Requirements
 
