@@ -13,14 +13,14 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A database row per entry, holding the columns the add-on queries: the id, the
- * collection and the stored title.
+ * collection, and a JSON `data` column holding the stored title.
  *
  * It stands in for the table `statamic/eloquent-driver` keeps, so a test can run
  * the add-on's entry queries through Statamic's Eloquent query builder.
  *
  * @property string $id The entry id.
  * @property string $collection The collection handle.
- * @property string|null $title The stored title.
+ * @property string $data The entry's values, as JSON.
  */
 #[Connection('aether_seo_indexed_entries')]
 #[Unguarded]

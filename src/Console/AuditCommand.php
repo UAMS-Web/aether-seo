@@ -14,7 +14,7 @@ use Statamic\Sites\Site;
 use UAMSWeb\Aether\Seo\Audit\AuditReport;
 use UAMSWeb\Aether\Seo\Audit\Finding;
 use UAMSWeb\Aether\Seo\Audit\MetadataAudit;
-use UAMSWeb\Aether\Seo\Audit\UnreadableEntries;
+use UAMSWeb\Aether\Seo\Entries\UnreadableEntries;
 
 /**
  * `php artisan seo:audit`: reports pages with a missing, placeholder, duplicated or

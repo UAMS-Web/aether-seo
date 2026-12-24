@@ -19,7 +19,8 @@ use Statamic\Stache\Stores\Store;
 
 /**
  * An entry query builder on Statamic's Eloquent base, as `statamic/eloquent-driver`'s
- * is, over the {@see IndexedEntry} rows.
+ * is, over the {@see IndexedEntry} rows. Like that driver's, it keeps the id and the
+ * collection in columns of their own and every other field in a JSON `data` column.
  *
  * The rows answer the query in the database; each matching row is then read back as
  * the entry the Stache holds, so a test sees the same entries on either path.
@@ -43,7 +44,7 @@ final class IndexedEntryQueryBuilder extends EloquentQueryBuilder implements Que
                 $rows[] = [
                     'id' => is_scalar($id) ? (string) $id : '',
                     'collection' => $entry->collectionHandle(),
-                    'title' => is_scalar($title) ? (string) $title : null,
+                    'data' => json_encode(['title' => is_scalar($title) ? (string) $title : null], JSON_THROW_ON_ERROR),
                 ];
             }
         }
@@ -53,12 +54,26 @@ final class IndexedEntryQueryBuilder extends EloquentQueryBuilder implements Que
         Schema::connection('aether_seo_indexed_entries')->create('entries', static function (Blueprint $table): void {
             $table->string('id')->primary();
             $table->string('collection');
-            $table->string('title')->nullable();
+            $table->json('data');
         });
         IndexedEntry::query()->insert($rows);
 
         // Hand back this builder for every entry query
         app()->bind(QueryBuilder::class, static fn (): self => new self(IndexedEntry::query()));
+    }
+
+    /**
+     * The database column a field is queried on: the id and collection have their
+     * own, and every other field is read from the JSON `data` column, as the Eloquent
+     * driver's own builder does.
+     *
+     * @param  mixed  $column  The field.
+     * @return mixed The column.
+     */
+    #[\Override]
+    protected function column($column): mixed
+    {
+        return is_string($column) && ! in_array($column, ['id', 'collection'], true) ? 'data->'.$column : $column;
     }
 
     /**

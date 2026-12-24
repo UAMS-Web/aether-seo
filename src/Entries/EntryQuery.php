@@ -21,24 +21,18 @@ final class EntryQuery
     /**
      * A new query over every entry.
      *
-     * @return Builder|EloquentQueryBuilder|null The builder, or null when the entries
-     *                                           repository hands back one built on neither base.
+     * @return Builder|EloquentQueryBuilder The builder.
+     *
+     * @throws UnreadableEntries When the entries repository hands back a builder built on neither base.
      */
-    public static function make(): Builder|EloquentQueryBuilder|null
+    public static function make(): Builder|EloquentQueryBuilder
     {
         // Keep the builder only when it is built on a base this add-on can call
         $query = EntryFacade::query();
+        if ($query instanceof Builder || $query instanceof EloquentQueryBuilder) {
+            return $query;
+        }
 
-        return $query instanceof Builder || $query instanceof EloquentQueryBuilder ? $query : null;
-    }
-
-    /**
-     * The class of the builder the entries repository hands back, to name in a message.
-     *
-     * @return string The class name.
-     */
-    public static function builderClass(): string
-    {
-        return EntryFacade::query()::class;
+        throw UnreadableEntries::forBuilder($query::class);
     }
 }

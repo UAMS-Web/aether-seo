@@ -7,8 +7,10 @@ namespace UAMSWeb\Aether\Seo\Titles;
 use Illuminate\Support\Collection;
 use Statamic\Entries\Collection as StatamicCollection;
 use Statamic\Entries\Entry;
+use Statamic\Query\Builder;
 use Statamic\Sites\Site;
 use UAMSWeb\Aether\Seo\Entries\EntryQuery;
+use UAMSWeb\Aether\Seo\Entries\UnreadableEntries;
 
 /**
  * Keeps composed document titles unique within a collection and site by adding
@@ -17,7 +19,7 @@ use UAMSWeb\Aether\Seo\Entries\EntryQuery;
  * A registered title formula calls {@see unique()} with the title it composed
  * and a way to compose a peer's. Only entries whose stored `title` matches can
  * collide, on the assumption that the stored title is part of the composed one,
- * so an index-scoped title lookup gates the work: an entry with a unique
+ * so an index-scoped exact-title lookup gates the work: an entry with a unique
  * stored title composes no peer's title at all.
  */
 class TitleOrdinals
@@ -75,20 +77,23 @@ class TitleOrdinals
             return new Collection;
         }
 
-        // Query by collection and title, so the driver narrows the set before any peer title is composed
-        $query = EntryQuery::make();
-        // A builder this add-on cannot call finds no peers, so the entry keeps its plain title.
-        if ($query === null) {
+        // A builder this add-on cannot call finds no peers, so the entry keeps its plain title
+        try {
+            $query = EntryQuery::make();
+        } catch (UnreadableEntries) {
             return new Collection;
         }
 
-        // The title clause only narrows the set, on either driver: it allows the whitespace a
-        // stored title may carry around it and ignores case, and a `like` wildcard or a
-        // backslash in the title only widens the match, so the filter below compares the
-        // trimmed titles exactly. A backslash becomes the one-character wildcard, since a
-        // database may read it as the escape character.
+        // Query by collection and title, so the driver narrows the set before any peer title is composed
         $query->where('collection', $collection->handle());
-        $query->where('title', 'like', '%'.str_replace('\\', '_', $title).'%');
+        if ($query instanceof Builder) {
+            // The Stache title index narrows to the exact title: the clause allows the
+            // whitespace a stored title may carry around it and ignores case, so the
+            // filter below compares the trimmed titles exactly.
+            $query->where('title', 'regexp', sprintf('^\\s*%s\\s*$', preg_quote($title, '/')));
+        } else {
+            $query->where('title', 'like', self::likePattern($title));
+        }
 
         $candidates = $query->get();
 
@@ -104,6 +109,28 @@ class TitleOrdinals
                 && self::siteHandle($other) === $siteHandle
                 && self::stringValue($other->get('title')) === $title)
             ->values();
+    }
+
+    /**
+     * A `like` pattern a database matches against every stored title that, trimmed,
+     * is the given one.
+     *
+     * It may match more, which the exact comparison after the query drops, but never
+     * fewer. The `%` at each end allows surrounding whitespace. A database lowercases
+     * both sides, and some fold only ASCII letters, so each run of other characters
+     * becomes `%`. A `%` or `_` in the title only widens the match, and a backslash
+     * becomes the one-character wildcard, since MySQL and PostgreSQL read it as the
+     * escape character.
+     *
+     * @param  string  $title  The trimmed stored title.
+     * @return string The pattern.
+     */
+    private static function likePattern(string $title): string
+    {
+        // Widen what case folding or escaping could change, then allow surrounding whitespace
+        $ascii = preg_replace('/[^\x00-\x7F]+/u', '%', str_replace('\\', '_', $title));
+
+        return '%'.$ascii.'%';
     }
 
     /**

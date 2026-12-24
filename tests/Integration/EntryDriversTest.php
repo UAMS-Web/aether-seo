@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Statamic\Contracts\Entries\QueryBuilder;
 use Statamic\Entries\Entry as StatamicEntry;
 use Statamic\Facades\Collection;
@@ -10,8 +12,8 @@ use Statamic\Facades\Entry;
 use Statamic\Query\Builder;
 use UAMSWeb\Aether\Seo\Audit\Finding;
 use UAMSWeb\Aether\Seo\Audit\MetadataAudit;
-use UAMSWeb\Aether\Seo\Audit\UnreadableEntries;
 use UAMSWeb\Aether\Seo\Entries\EntryQuery;
+use UAMSWeb\Aether\Seo\Entries\UnreadableEntries;
 use UAMSWeb\Aether\Seo\Tests\Fixtures\Entries\IndexedEntryQueryBuilder;
 use UAMSWeb\Aether\Seo\Tests\Fixtures\Entries\OpaqueEntryQueryBuilder;
 use UAMSWeb\Aether\Seo\Titles\TitleOrdinals;
@@ -87,19 +89,18 @@ function entryDriversTitle(StatamicEntry $entry): string
     return app(TitleOrdinals::class)->unique($entry, $compose($entry), $compose);
 }
 
-it('hands back the builder of either query base, and nothing for another', function (): void {
+it('hands back the builder of either query base, and refuses another', function (): void {
     // The Stache builder, then the Eloquent-based one
     $stache = EntryQuery::make();
     IndexedEntryQueryBuilder::install();
     $eloquent = EntryQuery::make();
 
-    // Then a builder on neither base
+    // Then a builder on neither base, which is refused by name
     entryDriversUseOpaqueBuilder();
 
     expect($stache)->toBeInstanceOf(Builder::class)
         ->and($eloquent)->toBeInstanceOf(IndexedEntryQueryBuilder::class)
-        ->and(EntryQuery::make())->toBeNull()
-        ->and(EntryQuery::builderClass())->toBe(OpaqueEntryQueryBuilder::class);
+        ->and(static fn (): mixed => EntryQuery::make())->toThrow(UnreadableEntries::class, '['.OpaqueEntryQueryBuilder::class.']');
 });
 
 it('audits the entries an Eloquent-based builder finds', function (): void {
@@ -173,6 +174,37 @@ it('numbers colliding titles holding like wildcards and a backslash, on either b
     'Eloquent, a percent sign and an underscore' => ['50% off_now', true],
     'Eloquent, an escaped underscore' => ['A\\_B', true],
 ]);
+
+it('numbers colliding titles with non-ASCII capitals, on either builder', function (bool $indexed): void {
+    // Two entries with one title whose first letter only a full Unicode lowercasing folds
+    entryDriversEntry('pages', 'id-a', ['title' => 'Élan Awards']);
+    $second = entryDriversEntry('pages', 'id-b', ['title' => 'Élan Awards']);
+    if ($indexed) {
+        IndexedEntryQueryBuilder::install();
+    }
+
+    // Expect the second entry numbered
+    expect(entryDriversTitle($second))->toBe('Élan Awards (2)');
+})->with([
+    'Stache' => [false],
+    'Eloquent' => [true],
+]);
+
+it('sends the database a like pattern with no backslash and no non-ASCII text', function (): void {
+    // An entry whose title holds a backslash and an accented capital
+    $entry = entryDriversEntry('pages', 'id-a', ['title' => 'A\\_B Élan']);
+    IndexedEntryQueryBuilder::install();
+
+    // Record the values bound to each query
+    $bindings = [];
+    DB::connection('aether_seo_indexed_entries')->listen(static function (QueryExecuted $query) use (&$bindings): void {
+        $bindings = [...$bindings, ...$query->bindings];
+    });
+    entryDriversTitle($entry);
+
+    // Expect the backslash as a wildcard, the accented run widened, and the whole lowercased
+    expect($bindings)->toBe(['pages', '%a__b %lan%']);
+});
 
 it('leaves the plain title when the builder is on neither query base', function (): void {
     // Two entries with one title, behind a builder the ordinals cannot call

@@ -9,6 +9,7 @@ use Statamic\Entries\Entry;
 use Statamic\Fields\Value;
 use Statamic\Sites\Site;
 use UAMSWeb\Aether\Seo\Entries\EntryQuery;
+use UAMSWeb\Aether\Seo\Entries\UnreadableEntries;
 use UAMSWeb\Aether\Seo\Tags\AetherSeo;
 use UAMSWeb\Aether\Seo\Tags\AetherTitle;
 
@@ -35,11 +36,8 @@ final class MetadataAudit
         // Read the published entries that render as a page
         $entries = [];
         $query = EntryQuery::make();
-        if ($query === null) {
-            throw UnreadableEntries::forBuilder(EntryQuery::builderClass());
-        }
-
         $query->whereIn('collection', $collections);
+
         $found = $query->get();
         foreach (is_iterable($found) ? $found : [] as $entry) {
             // A narrowing guard for static analysis: an entry query returns only entries.
