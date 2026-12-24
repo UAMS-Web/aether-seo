@@ -16,6 +16,8 @@
 # `noindex`, `noarchive`, `noimageindex`, `noodp` and `nosnippet` are meta robots directive values, `uamsweb` and
 # `imageindex` are fragments of the SEO field handles stored entries use, and `DMOZ` is the closed web directory the
 # `robots_odp_meta` help text names (american-english-prose, first category: names that cannot be reworded).
+# `sitemapindex` is the sitemaps.org protocol's index element and `changefreq` its per-URL element, which Sitemapamic
+# also uses as a config key (american-english-prose, first category: names that cannot be reworded).
 absint
 ABSPATH
 acfcdt
@@ -84,6 +86,7 @@ captionize
 captionizer
 captionizing
 cavhs
+changefreq
 checkdate
 civicstructure
 classmap
@@ -534,6 +537,7 @@ simplexml
 singleproduct
 siteid
 Sitemapamic
+sitemapindex
 sitemeta
 sitewide
 SKIPCI

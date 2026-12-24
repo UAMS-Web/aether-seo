@@ -159,9 +159,37 @@ return [
     |
     | The cross-site sitemap index and what each site's sitemap includes.
     |
+    | Sitemapamic serves each site's `sitemap.xml`; the add-on serves the index
+    | across sites at `/sitemaps.xml` and fills Sitemapamic's settings: the
+    | collections below, no taxonomy archives, no `changefreq` or `priority`,
+    | and the `include` mapping to the `meta_include_in_xml_sitemap` computed.
+    | A key the host's own `config/sitemapamic.php` sets wins, except that the
+    | `include` mapping is added to a `mappings` key that does not name one.
+    |
     */
 
-    'sitemap' => [],
+    'sitemap' => [
+
+        // Whether the add-on registers the `/sitemaps.xml` route at all. A host
+        // route for the path takes precedence either way.
+        'index_route' => true,
+
+        // The collections Sitemapamic lists, by handle. No wildcard, so a new
+        // collection is listed only once it is added here, and a plain handle
+        // lists that collection's entries, never the terms of a taxonomy attached
+        // to it. A handle with no collection is skipped. The default is the UAMS
+        // site's list; a host replaces it by publishing this file.
+        'collections' => [
+            'pages',
+            'posts',
+            'people',
+            'clinical_expertise',
+            'knowledge_bases',
+            'post_categories',
+            'post_tags',
+        ],
+
+    ],
 
     /*
     |--------------------------------------------------------------------------

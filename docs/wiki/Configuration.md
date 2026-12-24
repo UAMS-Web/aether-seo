@@ -1,4 +1,4 @@
-`config/aether-seo.php` names the fields the head tags read, the wording of term-archive titles, where `robots.txt` comes from and what the metadata audit reports. Publish it with `php artisan vendor:publish --tag=aether-seo-config` to change a key. A key the published file leaves out keeps the add-on's default, so a file published by an earlier release still works.
+`config/aether-seo.php` names the fields the head tags read, the wording of term-archive titles, where `robots.txt` comes from, what the sitemaps list and what the metadata audit reports. Publish it with `php artisan vendor:publish --tag=aether-seo-config` to change a key. A key the published file leaves out keeps the add-on's default, so a file published by an earlier release still works.
 
 ## `head`
 
@@ -40,6 +40,17 @@ Read by `{{ partial:aether-seo::title }}` on a taxonomy term page and on the col
 | `term_headings` | map of taxonomy handle to phrase | `post_categories`: "Posts in Category", `post_tags`: "Posts Tagged with" | The phrase before the term title. A taxonomy not listed gets the term title alone. |
 | `archive_collections` | map of collection handle to taxonomy handle | `post_categories` and `post_tags`, each to itself | Entries in these collections get the term-archive title, using the mapped taxonomy's phrase. |
 | `separator` | string or `null` | ` \| ` | Joins the heading to the site name. `null` leaves the site name off. |
+
+## `sitemap`
+
+Read when the application boots, and by the `/sitemaps.xml` route. Since v0.2.0.
+
+| Key | Type | Default | Effect |
+| --- | --- | --- | --- |
+| `index_route` | bool | `true` | Whether the add-on registers `/sitemaps.xml`. A host route for the path takes precedence either way. |
+| `collections` | list of collection handles | `pages`, `posts`, `people`, `clinical_expertise`, `knowledge_bases`, `post_categories`, `post_tags` (the UAMS site's list) | Becomes Sitemapamic's `collections`, unless the host's own `config/sitemapamic.php` sets that key. No wildcard; a handle with no collection is skipped. |
+
+The add-on also sets Sitemapamic's `taxonomies` to none and its `defaults` to no `changefreq` or `priority`, where the host's `config/sitemapamic.php` does not set them. It always sets `mappings.include` to `meta_include_in_xml_sitemap` unless the host's file names its own `include`.
 
 ## `audit`
 
