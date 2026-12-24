@@ -65,3 +65,13 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 **Rejected.** Linux only, which leaves both guards untested where they matter. Windows and macOS legs: no failure that only macOS shows is on record.
 
 **Companion.** `UAMS-Web/statamic-addon-template#201`.
+
+## 2026-12-23: The namespace is `UAMSWeb\Aether\Seo` (#1)
+
+**Decision.** This repository started from `UAMS-Web/statamic-addon-template` at `1c96701`. The package is `uams-web/aether-seo`, and its namespace `UAMSWeb\Aether\Seo` maps to `src/`.
+
+**Why.** The add-on is part of the Aether ecosystem, so its namespace sits under `UAMSWeb\Aether\` at the product level, as the template's README sets out. No family groups it with other packages.
+
+**Rejected.** `UAMSWeb\Seo`: that shape is only for an add-on outside the Aether ecosystem. A family level: no other package shares one with it.
+
+**Companion.** `UAMS-Web/aether-seo#1`.
