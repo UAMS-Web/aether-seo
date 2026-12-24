@@ -137,6 +137,23 @@ it('documents the canonical partial, its config keys and the registration point'
     expect(readmeText())->toContain('app(CanonicalUrl::class)->register(');
 });
 
+it('documents the robots.txt route and each of its config keys with its default', function (): void {
+    // Expect the route and the host-precedence note
+    expect(readmeText())->toContain('## robots.txt')
+        ->and(readmeText())->toContain('A host that defines its own `/robots.txt` route keeps it');
+
+    // Expect a table row for each robots.txt key with its default
+    $config = require dirname(__DIR__, 2).'/config/aether-seo.php';
+    $robots = is_array($config) && is_array($config['robots'] ?? null) ? $config['robots'] : [];
+    $keys = array_filter(array_keys($robots), static fn (int|string $key): bool => str_starts_with((string) $key, 'txt_'));
+    expect($keys)->toHaveCount(4);
+    foreach ($keys as $key) {
+        $default = $robots[$key];
+        $shown = is_bool($default) ? ($default ? 'true' : 'false') : (is_string($default) ? $default : '');
+        expect(readmeText())->toContain('| `robots.'.$key.'` | `'.$shown.'` |');
+    }
+});
+
 it('documents the title partial, its config keys and the registry with a worked example', function (): void {
     // Expect the include line, and the partials it names to exist
     expect(readmeText())->toContain('{{ partial:aether-seo::title }}')

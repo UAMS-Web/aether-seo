@@ -143,24 +143,25 @@ abstract class TestCase extends AddonTestCase
     }
 
     /**
-     * Store the collections and entries this test saves in a directory of its own.
+     * Store the collections, entries and globals this test saves in a directory of its own.
      *
      * Statamic's test case points the Stache at `tests/__fixtures__/content`, one
      * directory every test and every parallel worker shares, and nothing empties
      * it, so an entry one test saves is still there for the next test and the
-     * next run. A test that saves collections or entries calls this first; the
+     * next run. A test that saves any of them calls this first; the
      * directory is deleted when the test's application is torn down.
      *
-     * @return string The directory the collections and entries are written to.
+     * @return string The directory the content is written under.
      */
     protected function useTemporaryContent(): string
     {
-        // Point both stores at a fresh directory under the system temporary directory
+        // Point the stores at a fresh directory under the system temporary directory
         $root = sys_get_temp_dir().'/aether-seo-content-'.uniqid('', true);
-        foreach (['collections', 'entries'] as $store) {
+        $directories = ['collections' => 'collections', 'entries' => 'collections', 'globals' => 'globals', 'global-variables' => 'globals'];
+        foreach ($directories as $store => $directory) {
             $found = Stache::store($store);
             if ($found instanceof Store) {
-                $found->directory($root.'/collections');
+                $found->directory($root.'/'.$directory);
             }
         }
 

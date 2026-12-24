@@ -1,4 +1,4 @@
-What a layout and a blueprint can use from the add-on. Every partial is included with `{{ partial:aether-seo::<name> }}`.
+What a layout and a blueprint can use from the add-on, and the route it serves. Every partial is included with `{{ partial:aether-seo::<name> }}`.
 
 ## Partials
 
@@ -19,6 +19,12 @@ What a layout and a blueprint can use from the add-on. Every partial is included
 | `{{ aether_seo:description }}` | The first value from the `head.description` chain, as stored. |
 | `{{ aether_seo:image }}` | The asset id of the first image from the `head.image` chain. Pass it to `{{ glide :src }}`. |
 | `{{ aether_seo:keywords }}` | The keyword list for the current collection, or nothing for a collection not configured. |
+
+## Routes
+
+| Path | Name | Serves |
+| --- | --- | --- |
+| `/robots.txt` | `aether-seo.robots` | The rules on the [`robots`](Configuration.md#robots) global field, then the `Sitemap:` line, as plain text. Registered only when the host has no `/robots.txt` route of its own. Since v0.2.0. |
 
 ## Fieldsets
 

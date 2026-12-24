@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Seo;
 
+use Illuminate\Support\Facades\Route;
 use Statamic\Providers\AddonServiceProvider;
+use UAMSWeb\Aether\Seo\Http\Controllers\RobotsController;
 use UAMSWeb\Aether\Seo\Titles\DocumentTitles;
 
 /**
@@ -68,6 +70,47 @@ class ServiceProvider extends AddonServiceProvider
         $this->app->booted(static function (): void {
             app(DocumentTitles::class)->apply();
         });
+
+        // Serve robots.txt from Statamic's web routes, which load after the host's
+        $this->registerWebRoutes(static function (): void {
+            self::registerRobotsRoute();
+        });
+    }
+
+    /**
+     * Register the `/robots.txt` route unless it is turned off or the host has its own.
+     *
+     * Statamic adds an add-on's web routes once every provider has booted, after a
+     * host's own route files have loaded, so a host route for the path is already
+     * known here. Laravel keeps the last route registered for a method and path, so
+     * registering a second one would replace the host's.
+     */
+    private static function registerRobotsRoute(): void
+    {
+        // Leave the path alone when the host turned the route off or serves it itself
+        if (config('aether-seo.robots.txt_route', true) === false || self::hostServes('robots.txt')) {
+            return;
+        }
+
+        Route::get('robots.txt', RobotsController::class)->name('aether-seo.robots');
+    }
+
+    /**
+     * Whether a GET route for the path is already registered, on any domain.
+     *
+     * @param  string  $uri  The route path, without a leading slash.
+     * @return bool True when the host or another package already serves it.
+     */
+    private static function hostServes(string $uri): bool
+    {
+        // Look through every GET route registered so far
+        foreach (Route::getRoutes()->get('GET') as $route) {
+            if ($route->uri() === $uri) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
