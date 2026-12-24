@@ -1,4 +1,4 @@
-What a layout and a blueprint can use from the add-on, and the route it serves. Every partial is included with `{{ partial:aether-seo::<name> }}`.
+What a layout and a blueprint can use from the add-on, the route it serves and its console command. Every partial is included with `{{ partial:aether-seo::<name> }}`.
 
 ## Partials
 
@@ -25,6 +25,18 @@ What a layout and a blueprint can use from the add-on, and the route it serves. 
 | Path | Name | Serves |
 | --- | --- | --- |
 | `/robots.txt` | `aether-seo.robots` | The rules on the [`robots`](Configuration.md#robots) global field, then the `Sitemap:` line, as plain text. Registered only when the host has no `/robots.txt` route of its own. Since v0.2.0. |
+
+## Console command
+
+`php artisan seo:audit [--collection=<handle>]... [--site=<handle>]... [--format=table|json|csv]`. Since v0.2.0.
+
+It reads the published entries with a URL and reports each missing, placeholder, duplicated (within a site) or badly sized description or title, and each noindex page, resolving the description and title through `aether_seo:description` and `aether_title`. It prints the number of entries scanned and a count per finding type before any finding. It saves nothing and makes no request. It exits `0` with no findings, `1` with findings, and `2` when an option names nothing or there is no collection to read. Its settings are under [`audit`](Configuration.md#audit).
+
+| Format | Summary | Findings |
+| --- | --- | --- |
+| `table` | First lines of standard output | A table after it |
+| `json` | `scanned`, `collections`, `sites` and `counts` keys | The `findings` key |
+| `csv` | Standard error | Standard output, with a header row |
 
 ## Fieldsets
 

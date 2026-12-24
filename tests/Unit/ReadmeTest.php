@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use UAMSWeb\Aether\Seo\Audit\Finding;
+
 /**
  * The README's stated requirements and license must follow `composer.json`,
  * which is what a Packagist or Marketplace visitor and Composer itself read.
@@ -151,6 +153,26 @@ it('documents the robots.txt route and each of its config keys with its default'
         $default = $robots[$key];
         $shown = is_bool($default) ? ($default ? 'true' : 'false') : (is_string($default) ? $default : '');
         expect(readmeText())->toContain('| `robots.'.$key.'` | `'.$shown.'` |');
+    }
+});
+
+it('documents the audit command, its exit statuses, every finding type and every config key', function (): void {
+    // Expect the command, its options and its exit statuses
+    expect(readmeText())->toContain('php artisan seo:audit')
+        ->and(readmeText())->toContain('--collection')->toContain('--site')->toContain('--format=json')->toContain('--format=csv')
+        ->and(readmeText())->toContain('exits `0` with no findings, `1` with findings, and `2` when it could not run');
+
+    // Expect every finding type named
+    foreach (Finding::TYPES as $type) {
+        expect(readmeText())->toContain('`'.$type.'`');
+    }
+
+    // Expect a table row for each audit key
+    $config = require dirname(__DIR__, 2).'/config/aether-seo.php';
+    $audit = is_array($config) && is_array($config['audit'] ?? null) ? $config['audit'] : [];
+    expect($audit)->toHaveCount(5);
+    foreach (array_keys($audit) as $key) {
+        expect(readmeText())->toContain('| `audit.'.$key.'` |');
     }
 });
 

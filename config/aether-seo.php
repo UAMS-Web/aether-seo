@@ -168,10 +168,34 @@ return [
     | Metadata audit
     |--------------------------------------------------------------------------
     |
-    | What the metadata audit command checks and reports.
+    | What `php artisan seo:audit` checks. It reads the published entries with
+    | a URL, resolves each one's description and title as the head partials do,
+    | and reports a missing, placeholder, duplicated (within a site) or badly
+    | sized one, and a page set to noindex.
     |
     */
 
-    'audit' => [],
+    'audit' => [
+
+        // The collections to read. Empty reads every collection with a route.
+        // `--collection` on the command line replaces this list.
+        'collections' => [],
+
+        // Descriptions and titles that count as placeholders rather than real
+        // text. Compared ignoring case, markup and extra spaces.
+        'placeholders' => ['UAMS', 'Just another UAMSHealth site'],
+
+        // The shortest and longest description, in characters, before it is
+        // reported. Set either to null to skip that check.
+        'description_length' => ['min' => 50, 'max' => 160],
+
+        // The shortest and longest title, in characters, before it is reported.
+        // Set either to null to skip that check.
+        'title_length' => ['min' => 10, 'max' => 70],
+
+        // The toggle field that marks a page noindex. Null skips the check.
+        'noindex_field' => 'robots_index_meta',
+
+    ],
 
 ];

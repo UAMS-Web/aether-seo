@@ -4,6 +4,7 @@ One entry per symptom, as you meet it: what the page does, its cause, and the fi
 - [A syndicated clinical resource points its canonical at itself](#a-syndicated-clinical-resource-points-its-canonical-at-itself)
 - [A canonical override is ignored](#a-canonical-override-is-ignored)
 - [robots.txt shows the host's old rules](#robotstxt-shows-the-hosts-old-rules)
+- [seo:audit reports a page you cannot find](#seoaudit-reports-a-page-you-cannot-find)
 - [Fixed](#fixed)
 
 ## A page has no meta description
@@ -37,6 +38,14 @@ An editor set *Canonical URL*, and the page still names its own address.
 **Cause:** the host still defines its own `/robots.txt` route. The add-on registers its route only when no other `GET` route for the path exists, so the host's keeps serving.
 
 **Fix:** delete the host's route and its controller, then clear the route cache with `php artisan route:clear`.
+
+## seo:audit reports a page you cannot find
+
+A finding names an entry, and its URL shows a different description or title from the one reported.
+
+**Cause:** the page's layout writes its own head tags instead of `aether-seo::seo_meta` and `aether-seo::title`, or a site's `head.description` list names other fields. The audit reports what the add-on's partials would write.
+
+**Fix:** include the add-on's partials in the layout (see [Adding the SEO tags to a layout](Adding-the-SEO-tags-to-a-layout.md)), or list the site's own fields in [`head.description`](Configuration.md#head).
 
 ## Fixed
 

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Seo;
 
+use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Route;
 use Statamic\Providers\AddonServiceProvider;
+use UAMSWeb\Aether\Seo\Console\AuditCommand;
 use UAMSWeb\Aether\Seo\Http\Controllers\RobotsController;
 use UAMSWeb\Aether\Seo\Titles\DocumentTitles;
 
@@ -36,6 +38,15 @@ class ServiceProvider extends AddonServiceProvider
      * @var string
      */
     protected $fieldsetNamespace = 'aether-seo';
+
+    /**
+     * The Artisan commands the add-on registers.
+     *
+     * @var list<class-string<Command>>
+     */
+    protected $commands = [
+        AuditCommand::class,
+    ];
 
     /**
      * The Vite build of the Control Panel assets. `input` and `publicDirectory`
