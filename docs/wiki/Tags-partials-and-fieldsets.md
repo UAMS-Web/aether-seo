@@ -31,7 +31,7 @@ What a layout and a blueprint can use from the add-on, the route it serves and i
 
 `php artisan seo:audit [--collection=<handle>]... [--site=<handle>]... [--format=table|json|csv]`. Since v0.2.0.
 
-It reads the published entries with a URL and reports each missing, placeholder, duplicated (within a site) or badly sized description or title, and each noindex page, resolving the description and title through `aether_seo:description` and `aether_title`. It prints the number of entries scanned and a count per finding type before any finding. It saves nothing and makes no request. It exits `0` with no findings, `1` with findings, and `2` when an option names nothing or there is no collection to read. Its settings are under [`audit`](Configuration.md#audit).
+It reads the published entries with a URL and reports each missing, placeholder, duplicated (within a site) or badly sized description or title, and each noindex page, resolving the description and title through `aether_seo:description` and `aether_title`. It prints the number of entries scanned and a count per finding type before any finding. It saves nothing and makes no request. It exits `0` with no findings, `1` with findings, and `2` when an option names nothing, there is no collection to read, or the entries driver hands back a query builder built on neither Statamic's Stache nor its Eloquent base, which it names. It queries entries through the query builder of the Stache driver or of `statamic/eloquent-driver`. Its settings are under [`audit`](Configuration.md#audit).
 
 | Format | Summary | Findings |
 | --- | --- | --- |

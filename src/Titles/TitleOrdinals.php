@@ -7,9 +7,10 @@ namespace UAMSWeb\Aether\Seo\Titles;
 use Illuminate\Support\Collection;
 use Statamic\Entries\Collection as StatamicCollection;
 use Statamic\Entries\Entry;
-use Statamic\Facades\Entry as EntryFacade;
+use Statamic\Query\Builder;
 use Statamic\Sites\Site;
-use Statamic\Stache\Query\EntryQueryBuilder;
+use UAMSWeb\Aether\Seo\Entries\EntryQuery;
+use UAMSWeb\Aether\Seo\Entries\UnreadableEntries;
 
 /**
  * Keeps composed document titles unique within a collection and site by adding
@@ -76,24 +77,30 @@ class TitleOrdinals
             return new Collection;
         }
 
-        // Query by collection and title, so the Stache title index narrows the set
-        $query = EntryFacade::query();
-        // The Stache entries driver, which the tests run on, always hands back this builder;
-        // another driver's builder finds nothing here (#44).
-        // @pest-mutate-ignore: InstanceOfToTrue,RemoveEarlyReturn
-        if (! $query instanceof EntryQueryBuilder) {
+        // A builder this add-on cannot call finds no peers, so the entry keeps its plain title
+        try {
+            $query = EntryQuery::make();
+        } catch (UnreadableEntries) {
             return new Collection;
         }
 
+        // Query by collection and title, so the driver narrows the set before any peer title is composed
         $query->where('collection', $collection->handle());
+        // On the Stache, the `like` clause below or no title clause finds the same peers once
+        // the filter compares the titles exactly; the anchored clause only loads fewer entries.
+        // @pest-mutate-ignore: InstanceOfToFalse
+        if ($query instanceof Builder) {
+            // The Stache title index narrows to the exact title: the clause allows the
+            // whitespace a stored title may carry around it and ignores case, so the
+            // filter below compares the trimmed titles exactly. Without it the filter
+            // finds the same peers from every entry in the collection, only slower.
+            // @pest-mutate-ignore: RemoveMethodCall
+            $query->where('title', 'regexp', sprintf('^\\s*%s\\s*$', preg_quote($title, '/')));
+        } else {
+            $query->where('title', 'like', self::likePattern($title));
+        }
 
-        // The title clause only lets the Stache title index narrow the set: it allows the
-        // whitespace a stored title may carry around it and ignores case, so the filter
-        // below compares the trimmed titles exactly.
-        $narrowed = $query->where('title', 'regexp', sprintf('^\\s*%s\\s*$', preg_quote($title, '/')));
-        // A narrowing guard for static analysis: `where()` hands back the same builder.
-        // @pest-mutate-ignore: InstanceOfToTrue
-        $candidates = $narrowed instanceof EntryQueryBuilder ? $narrowed->get() : [];
+        $candidates = $query->get();
 
         // Keep entries in the same site with the same title, other than the entry itself
         $siteHandle = self::siteHandle($entry);
@@ -107,6 +114,28 @@ class TitleOrdinals
                 && self::siteHandle($other) === $siteHandle
                 && self::stringValue($other->get('title')) === $title)
             ->values();
+    }
+
+    /**
+     * A `like` pattern a database matches against every stored title that, trimmed,
+     * is the given one.
+     *
+     * It may match more, which the exact comparison after the query drops, but never
+     * fewer. The `%` at each end allows surrounding whitespace. A database lowercases
+     * both sides, and some fold only ASCII letters, so each run of other characters
+     * becomes `%`. A `%` or `_` in the title only widens the match, and a backslash
+     * becomes the one-character wildcard, since MySQL and PostgreSQL read it as the
+     * escape character.
+     *
+     * @param  string  $title  The trimmed stored title.
+     * @return string The pattern.
+     */
+    private static function likePattern(string $title): string
+    {
+        // Widen what case folding or escaping could change, then allow surrounding whitespace
+        $ascii = preg_replace('/[^\x00-\x7F]+/u', '%', str_replace('\\', '_', $title));
+
+        return '%'.$ascii.'%';
     }
 
     /**

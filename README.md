@@ -183,7 +183,7 @@ The summary comes first: the number of entries scanned, the collections read, an
 
 Duplicates are compared within a site, ignoring case, markup and spacing, and every entry in a duplicate group is reported once. `--format=json` prints one object with the summary keys before `findings`; `--format=csv` prints the summary on standard error and the rows, with a header, on standard output.
 
-The command exits `0` with no findings, `1` with findings, and `2` when it could not run (an unknown `--collection`, `--site` or `--format`, or no collection to read), so a pipeline can tell a clean result from a failed one.
+The command exits `0` with no findings, `1` with findings, and `2` when it could not run (an unknown `--collection`, `--site` or `--format`, no collection to read, or an entries driver whose query builder it cannot call, which it names), so a pipeline can tell a clean result from a failed one.
 
 | Key | Default | Effect |
 | --- | --- | --- |

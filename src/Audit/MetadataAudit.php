@@ -6,10 +6,10 @@ namespace UAMSWeb\Aether\Seo\Audit;
 
 use Statamic\Entries\Collection;
 use Statamic\Entries\Entry;
-use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Fields\Value;
 use Statamic\Sites\Site;
-use Statamic\Stache\Query\EntryQueryBuilder;
+use UAMSWeb\Aether\Seo\Entries\EntryQuery;
+use UAMSWeb\Aether\Seo\Entries\UnreadableEntries;
 use UAMSWeb\Aether\Seo\Tags\AetherSeo;
 use UAMSWeb\Aether\Seo\Tags\AetherTitle;
 
@@ -28,20 +28,16 @@ final class MetadataAudit
      * @param  list<string>  $collections  The collection handles to read.
      * @param  list<string>  $sites  The site handles to keep, or an empty list for every site.
      * @return AuditReport How many entries were read, and what was found.
+     *
+     * @throws UnreadableEntries When the entries repository's query builder is one the audit cannot call.
      */
     public function run(array $collections, array $sites): AuditReport
     {
         // Read the published entries that render as a page
         $entries = [];
-        $query = EntryFacade::query();
-        // The Stache entries driver, which the tests run on, always hands back this builder;
-        // another driver's builder finds nothing here (#44).
-        // @pest-mutate-ignore: InstanceOfToTrue,RemoveEarlyReturn,IncrementInteger,DecrementInteger
-        if (! $query instanceof EntryQueryBuilder) {
-            return new AuditReport(0, []);
-        }
-
+        $query = EntryQuery::make();
         $query->whereIn('collection', $collections);
+
         $found = $query->get();
         foreach (is_iterable($found) ? $found : [] as $entry) {
             // A narrowing guard for static analysis: an entry query returns only entries.
