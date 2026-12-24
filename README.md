@@ -2,7 +2,7 @@
 
 A Statamic add-on for the SEO layer of Aether sites: the SEO fields on entries, the meta description, Open Graph and Twitter card tags, canonical URLs, per-entry meta robots, the document title registry, `robots.txt`, the cross-site sitemap index and a metadata audit command.
 
-The add-on is new. So far it registers its service provider, its configuration and its view and fieldset namespaces, serves the SEO entry fieldsets and renders the document title, the meta description, Open Graph and Twitter card tags and the canonical URL, serves `robots.txt` and the cross-site sitemap index, sets Sitemapamic's defaults, and audits the metadata entries ship; the rest of the SEO code moves into it from the UAMS site in the tickets listed in [the issue tracker](https://github.com/UAMS-Web/aether-seo/issues).
+The add-on is new. So far it registers its service provider, its configuration and its view and fieldset namespaces, serves the SEO entry fieldsets and renders the document title, the meta description, Open Graph and Twitter card tags, the canonical URL and the meta robots tag, serves `robots.txt` and the cross-site sitemap index, sets Sitemapamic's defaults, and audits the metadata entries ship; the rest of the SEO code moves into it from the UAMS site in the tickets listed in [the issue tracker](https://github.com/UAMS-Web/aether-seo/issues).
 
 ## What this add-on owns
 
@@ -112,6 +112,22 @@ app(CanonicalUrl::class)->register(new SyndicatedSourceResolver);
 ```
 
 `resolve()` receives the page's Antlers context and returns a URL, or `null` to let the next source decide.
+
+## Meta robots
+
+A layout includes the robots tag in its `<head>`, in place of any robots tag it writes itself:
+
+```antlers
+{{ partial:aether-seo::robots }}
+```
+
+The partial writes one `<meta name="robots">` tag:
+
+- While the site-wide setting is on, every page gets `noindex, nofollow`, whatever the entry stores. The setting is the toggle `robots.meta_discourage_field` names (`discourage_indexing`) on the global set `robots.meta_global` names (`uams_multisite_settings`), read for the current site. Set either key to `null` to skip the check.
+- Otherwise the entry's toggles are combined, comma-separated, in this order: `noindex` (`robots_index_meta`), `nofollow` (`robots_follow_meta`), `noimageindex` (`robots_imageindex_meta`), `noarchive` (`robots_archive_meta`), `nosnippet` (`robots_snippet_meta`).
+- With no directive to write, the partial writes no tag.
+
+`robots_odp_meta` (noodp) is kept with the entry but never written, because no search engine reads the directive any more. A localization without its own values inherits its origin's toggles. `{{ aether_robots }}` returns the directives alone, for a layout that builds its own tag.
 
 ## robots.txt
 

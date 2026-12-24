@@ -1,0 +1,16 @@
+{{#
+
+	@name Meta robots
+	@desc The `<meta name="robots">` tag for the document head. `{{ aether_robots }}`
+	      picks the directives: `noindex, nofollow` on every page while the site-wide
+	      "discourage indexing" setting is on, otherwise the entry's own toggles in the
+	      order noindex, nofollow, noimageindex, noarchive, nosnippet. No tag is written
+	      when no directive applies. A host includes it with
+	      `{{ partial:aether-seo::robots }}`, in place of any robots tag of its own.
+
+#}}
+
+	{{ $robots_content = {aether_robots} }}
+	{{ if $robots_content }}
+		<meta name="robots" content="{{ $robots_content | entities }}">
+	{{ /if }}
