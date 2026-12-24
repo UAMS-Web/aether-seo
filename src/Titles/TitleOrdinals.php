@@ -86,10 +86,15 @@ class TitleOrdinals
 
         // Query by collection and title, so the driver narrows the set before any peer title is composed
         $query->where('collection', $collection->handle());
+        // On the Stache, the `like` clause below or no title clause finds the same peers once
+        // the filter compares the titles exactly; the anchored clause only loads fewer entries.
+        // @pest-mutate-ignore: InstanceOfToFalse
         if ($query instanceof Builder) {
             // The Stache title index narrows to the exact title: the clause allows the
             // whitespace a stored title may carry around it and ignores case, so the
-            // filter below compares the trimmed titles exactly.
+            // filter below compares the trimmed titles exactly. Without it the filter
+            // finds the same peers from every entry in the collection, only slower.
+            // @pest-mutate-ignore: RemoveMethodCall
             $query->where('title', 'regexp', sprintf('^\\s*%s\\s*$', preg_quote($title, '/')));
         } else {
             $query->where('title', 'like', self::likePattern($title));
