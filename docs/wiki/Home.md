@@ -1,4 +1,4 @@
-This wiki documents Aether SEO, the Statamic add-on that writes the SEO tags into the head of an Aether site: the document title, the meta description, the Open Graph and Twitter card tags and the canonical URL. It also serves the SEO fieldsets an entry blueprint imports. The [README](https://github.com/UAMS-Web/aether-seo#readme) keeps an overview, the requirements and installation.
+This wiki documents Aether SEO, the Statamic add-on that writes the SEO tags into the head of an Aether site: the document title, the meta description, the Open Graph and Twitter card tags and the canonical URL. It also serves the SEO fieldsets an entry blueprint imports, `robots.txt` and the cross-site sitemap index, fills Sitemapamic's settings, and audits entry metadata with `php please seo:audit`. The [README](https://github.com/UAMS-Web/aether-seo#readme) keeps an overview, the requirements and installation.
 
 ## Getting started
 
@@ -17,7 +17,7 @@ This wiki documents Aether SEO, the Statamic add-on that writes the SEO tags int
 ## Reference
 
 - [Configuration](Configuration.md): every key in `config/aether-seo.php`.
-- [Tags, partials and fieldsets](Tags-partials-and-fieldsets.md): what a template and a blueprint can use.
+- [Tags, partials and fieldsets](Tags-partials-and-fieldsets.md): what a template and a blueprint can use, the routes the add-on serves and its console command.
 
 ## Project
 
