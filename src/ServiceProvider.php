@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace UAMSWeb\Aether\Seo;
 
 use Statamic\Providers\AddonServiceProvider;
+use UAMSWeb\Aether\Seo\Titles\DocumentTitles;
 
 /**
  * Service provider for the add-on.
@@ -62,6 +63,11 @@ class ServiceProvider extends AddonServiceProvider
     {
         // Fill each config section's missing keys from the add-on's defaults
         $this->mergeSectionDefaults();
+
+        // Expose the registered title formulas once every provider has booted
+        $this->app->booted(static function (): void {
+            app(DocumentTitles::class)->apply();
+        });
     }
 
     /**

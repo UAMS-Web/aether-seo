@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace UAMSWeb\Aether\Seo\Tests;
 
 use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\File;
 use Statamic\Addons\Manifest;
+use Statamic\Facades\Stache;
+use Statamic\Stache\Stores\Store;
 use Statamic\Testing\AddonTestCase;
 use UAMSWeb\Aether\Seo\ServiceProvider;
 use UAMSWeb\Aether\Shared\ServiceProvider as SharedServiceProvider;
@@ -137,5 +140,35 @@ abstract class TestCase extends AddonTestCase
         // edition they require, are read per request and left to each test.
         $app['config']->set('statamic.api.enabled', true);
         $app['config']->set('statamic.graphql.enabled', true);
+    }
+
+    /**
+     * Store the collections and entries this test saves in a directory of its own.
+     *
+     * Statamic's test case points the Stache at `tests/__fixtures__/content`, one
+     * directory every test and every parallel worker shares, and nothing empties
+     * it, so an entry one test saves is still there for the next test and the
+     * next run. A test that saves collections or entries calls this first; the
+     * directory is deleted when the test's application is torn down.
+     *
+     * @return string The directory the collections and entries are written to.
+     */
+    protected function useTemporaryContent(): string
+    {
+        // Point both stores at a fresh directory under the system temporary directory
+        $root = sys_get_temp_dir().'/aether-seo-content-'.uniqid('', true);
+        foreach (['collections', 'entries'] as $store) {
+            $found = Stache::store($store);
+            if ($found instanceof Store) {
+                $found->directory($root.'/collections');
+            }
+        }
+
+        // Delete it once the test is done
+        $this->beforeApplicationDestroyed(static function () use ($root): void {
+            File::deleteDirectory($root);
+        });
+
+        return $root;
     }
 }

@@ -1,0 +1,23 @@
+		{{ if taxonomy }}
+			{{ $term_heading = {partial:taxonomies/term_heading} /}}
+			<title>{{ $term_heading | trim }} | {{ site:name }}</title>
+		{{ elseif collection:handle == 'post_categories' }}
+			{{# The migrated category archive is a collection entry (no `taxonomy`
+				cascade var, so it misses the branch above), but UAMS-Web/uams-statamic-archive#1434 reuses UAMS-Web/uams-statamic-archive#1171's
+				descriptive term-archive title. Render the same shared heading:
+				"Posts in Category X": with `taxonomy` passed explicitly; the partial
+				strip_tags + entity-encodes the editor/importer title itself. #}}
+			{{ $category_heading = {partial:taxonomies/term_heading taxonomy="post_categories"} /}}
+			<title>{{ $category_heading | trim }} | {{ site:name }}</title>
+		{{ elseif collection:handle == 'post_tags' }}
+			{{# The tag archive became a collection entry too (UAMS-Web/uams-statamic-archive#2532), so it gets the same
+				treatment: "Posts Tagged with X", with `taxonomy` passed explicitly. #}}
+			{{ $tag_heading = {partial:taxonomies/term_heading taxonomy="post_tags"} /}}
+			<title>{{ $tag_heading | trim }} | {{ site:name }}</title>
+		{{ else }}
+			{{# Antlers is raw-by-default and `title` is editor/importer input, so strip +
+				entity-encode the resolved title before it lands in <title>. `document_title`
+				(a computed formula) and `site:name` are trusted, but escaping them too is
+				inert and harmless. #}}
+			<title>{{ ( document_title ?? title ?? site:name ) | strip_tags | entities }}</title>
+		{{ /if }}

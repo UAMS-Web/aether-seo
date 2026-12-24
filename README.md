@@ -2,7 +2,7 @@
 
 A Statamic add-on for the SEO layer of Aether sites: the SEO fields on entries, the meta description, Open Graph and Twitter card tags, canonical URLs, per-entry meta robots, the document title registry, `robots.txt`, the cross-site sitemap index and a metadata audit command.
 
-The add-on is new. So far it registers its service provider, its configuration and its view and fieldset namespaces, serves the SEO entry fieldsets and renders the meta description, Open Graph and Twitter card tags and the canonical URL; the rest of the SEO code moves into it from the UAMS site in the tickets listed in [the issue tracker](https://github.com/UAMS-Web/aether-seo/issues).
+The add-on is new. So far it registers its service provider, its configuration and its view and fieldset namespaces, serves the SEO entry fieldsets and renders the document title, the meta description, Open Graph and Twitter card tags and the canonical URL; the rest of the SEO code moves into it from the UAMS site in the tickets listed in [the issue tracker](https://github.com/UAMS-Web/aether-seo/issues).
 
 ## What this add-on owns
 
@@ -53,6 +53,37 @@ The `head` section of [`config/aether-seo.php`](config/aether-seo.php) chooses t
 | `keywords` | `clinical_expertise` reads `alternate_name` rows by `text` | A meta keywords tag, only for the collections listed. |
 
 The `aether_seo:description`, `aether_seo:image` and `aether_seo:keywords` tags return the chosen values, for a layout that builds its own tags.
+
+## Document title
+
+A layout includes the `<title>` element in its `<head>`:
+
+```antlers
+{{ partial:aether-seo::title }}
+```
+
+An entry gets its `document_title` computed, then its stored `title`, then the site name, with tags stripped and entities encoded. A taxonomy term page, and each collection `titles.archive_collections` lists, gets a descriptive heading such as "Posts in Category Events" followed by `titles.separator` and the site name. The heading comes from the partial `titles.heading_partial` names (`aether-seo::term_heading` by default, which a page `<h1>` can include too), and its phrase from `titles.term_headings`. `{{ aether_title }}` returns the escaped title text, for a layout that builds its own element.
+
+### Registering a title formula
+
+A package gives a collection's entries their own title by registering a formula on `UAMSWeb\Aether\Seo\Titles\DocumentTitles`, from its service provider. The add-on exposes it as the collection's `document_title` computed field. To keep composed titles unique within a collection and site, pass the result through `TitleOrdinals::unique()`, which adds ` (2)`, ` (3)` in entry id order to the entries that collide:
+
+```php
+use Statamic\Entries\Entry;
+use UAMSWeb\Aether\Seo\Titles\DocumentTitles;
+use UAMSWeb\Aether\Seo\Titles\TitleOrdinals;
+
+$compose = static fn (Entry $entry): string => implode(' | ', array_filter([
+    $entry->get('title'),
+    $entry->get('specialty'),
+    'UAMS Health',
+]));
+
+app(DocumentTitles::class)->register('people', static fn (Entry $entry): string => app(TitleOrdinals::class)
+    ->unique($entry, $compose($entry), $compose));
+```
+
+Two `people` entries named "John Smith, MD" with the same specialty then render "John Smith, MD | Surgery | UAMS Health" and "John Smith, MD | Surgery | UAMS Health (2)". Only entries whose stored `title` matches are compared, so the stored title must be part of what the formula composes.
 
 ## Canonical URL
 
