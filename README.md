@@ -2,7 +2,7 @@
 
 A Statamic add-on for the SEO layer of Aether sites: the SEO fields on entries, the meta description, Open Graph and Twitter card tags, canonical URLs, per-entry meta robots, the document title registry, `robots.txt`, the cross-site sitemap index and a metadata audit command.
 
-The add-on is new. So far it registers its service provider, its configuration and its view and fieldset namespaces, serves the SEO entry fieldsets and renders the document title, the meta description, Open Graph and Twitter card tags and the canonical URL; the rest of the SEO code moves into it from the UAMS site in the tickets listed in [the issue tracker](https://github.com/UAMS-Web/aether-seo/issues).
+The add-on is new. So far it registers its service provider, its configuration and its view and fieldset namespaces, serves the SEO entry fieldsets and renders the document title, the meta description, Open Graph and Twitter card tags and the canonical URL, and serves `robots.txt`; the rest of the SEO code moves into it from the UAMS site in the tickets listed in [the issue tracker](https://github.com/UAMS-Web/aether-seo/issues).
 
 ## What this add-on owns
 
@@ -112,6 +112,19 @@ app(CanonicalUrl::class)->register(new SyndicatedSourceResolver);
 ```
 
 `resolve()` receives the page's Antlers context and returns a URL, or `null` to let the next source decide.
+
+## robots.txt
+
+The add-on serves `/robots.txt` for the whole domain as `text/plain; charset=utf-8`: the crawler rules stored on a global set, trimmed, then a blank line and one `Sitemap:` line for `/sitemaps.xml` on the default site's absolute URL. With no rules stored, the body is the `Sitemap:` line alone.
+
+| Key | Default | Effect |
+| --- | --- | --- |
+| `robots.txt_route` | `true` | Whether the add-on registers the route at all. |
+| `robots.txt_global` | `seo` | The global set that stores the rules. |
+| `robots.txt_field` | `robots` | The field on that global set holding the rules as plain text. Its default-site value is served to every site. |
+| `robots.txt_sitemap` | `true` | Whether to append the `Sitemap:` line. |
+
+A host that defines its own `/robots.txt` route keeps it: the add-on registers its route among Statamic's web routes, which load after the host's route files, and skips it when a `GET` route for the path already exists. To move a host onto the add-on's route, delete the host's route and controller; the add-on reads the same `seo` global and `robots` field by default. The Control Panel blueprint for that global stays with the host.
 
 ## Requirements
 

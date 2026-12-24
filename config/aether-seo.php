@@ -127,9 +127,30 @@ return [
     |
     | The per-entry meta robots directives and the site's `robots.txt`.
     |
+    | The add-on serves `/robots.txt` for the whole domain: the crawler rules
+    | stored on a global set's field, then a blank line and a `Sitemap:` line for
+    | `/sitemaps.xml` on the default site. A host that defines its own
+    | `/robots.txt` route keeps it; the add-on then registers none.
+    |
     */
 
-    'robots' => [],
+    'robots' => [
+
+        // Whether the add-on registers the `/robots.txt` route at all. Set it to
+        // false to leave the path to the host or to another package.
+        'txt_route' => true,
+
+        // The handle of the global set that stores the crawler rules.
+        'txt_global' => 'seo',
+
+        // The handle of the field on that global set holding the rules, as plain
+        // text. Its default-site value is served to every site.
+        'txt_field' => 'robots',
+
+        // Whether to append `Sitemap: <default site URL>/sitemaps.xml`.
+        'txt_sitemap' => true,
+
+    ],
 
     /*
     |--------------------------------------------------------------------------

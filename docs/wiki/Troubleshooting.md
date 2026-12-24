@@ -3,6 +3,7 @@ One entry per symptom, as you meet it: what the page does, its cause, and the fi
 - [A page has no meta description](#a-page-has-no-meta-description)
 - [A syndicated clinical resource points its canonical at itself](#a-syndicated-clinical-resource-points-its-canonical-at-itself)
 - [A canonical override is ignored](#a-canonical-override-is-ignored)
+- [robots.txt shows the host's old rules](#robotstxt-shows-the-hosts-old-rules)
 - [Fixed](#fixed)
 
 ## A page has no meta description
@@ -28,6 +29,14 @@ An editor set *Canonical URL*, and the page still names its own address.
 **Cause:** the value is not an absolute `http` or `https` URL. A relative path such as `/about`, a value without a scheme such as `www.uams.edu/about`, or another scheme is ignored, and the next source applies.
 
 **Fix:** enter the full address, starting with `https://`.
+
+## robots.txt shows the host's old rules
+
+`/robots.txt` answers, but a change to the add-on's config or to the `robots` field does not show, or the body has no `Sitemap:` line.
+
+**Cause:** the host still defines its own `/robots.txt` route. The add-on registers its route only when no other `GET` route for the path exists, so the host's keeps serving.
+
+**Fix:** delete the host's route and its controller, then clear the route cache with `php artisan route:clear`.
 
 ## Fixed
 

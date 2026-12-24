@@ -1,4 +1,4 @@
-`config/aether-seo.php` names the fields the head tags read and the wording of term-archive titles. Publish it with `php artisan vendor:publish --tag=aether-seo-config` to change a key. A key the published file leaves out keeps the add-on's default, so a file published by an earlier release still works.
+`config/aether-seo.php` names the fields the head tags read, the wording of term-archive titles and where `robots.txt` comes from. Publish it with `php artisan vendor:publish --tag=aether-seo-config` to change a key. A key the published file leaves out keeps the add-on's default, so a file published by an earlier release still works.
 
 ## `head`
 
@@ -18,6 +18,17 @@ Read by `{{ partial:aether-seo::canonical }}`.
 | --- | --- | --- | --- |
 | `override_field` | field handle | `robots_canonical_meta` | A value that is an absolute `http` or `https` URL becomes the canonical, ahead of every other source. Anything else is ignored. |
 | `origin_toggle` | field handle | `canonical_from_origin` | When on, a translated entry's canonical points at its origin entry. |
+
+## `robots`
+
+Read by the `/robots.txt` route. Since v0.2.0.
+
+| Key | Type | Default | Effect |
+| --- | --- | --- | --- |
+| `txt_route` | bool | `true` | Whether the add-on registers `/robots.txt`. A host route for the path takes precedence either way. |
+| `txt_global` | global set handle | `seo` | The global set holding the crawler rules. |
+| `txt_field` | field handle | `robots` | The plain-text field with the rules. Its default-site value is served for the whole domain. |
+| `txt_sitemap` | bool | `true` | Appends a blank line and `Sitemap: <default site URL>/sitemaps.xml`. |
 
 ## `titles`
 
