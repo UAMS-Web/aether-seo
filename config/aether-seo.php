@@ -27,12 +27,40 @@ return [
     | Document titles
     |--------------------------------------------------------------------------
     |
-    | How the `<title>` element is composed: the title registry, the separator
-    | and the site name that follows an entry's own title.
+    | How `{{ partial:aether-seo::title }}` composes the `<title>` element. An
+    | entry gets its `document_title` computed (from a formula registered on
+    | `UAMSWeb\Aether\Seo\Titles\DocumentTitles`), then its stored title, then
+    | the site name. A taxonomy term page, and each collection listed under
+    | `archive_collections`, gets a descriptive heading and the site name.
     |
     */
 
-    'titles' => [],
+    'titles' => [
+
+        // The partial that renders a term archive's heading, named as the partial
+        // tag takes it. A site can name its own, such as `taxonomies/term_heading`;
+        // it receives the page context with `taxonomy` set.
+        'heading_partial' => 'aether-seo::term_heading',
+
+        // The phrase before the term title in the heading, by taxonomy handle. A
+        // taxonomy not listed here gets the term title alone.
+        'term_headings' => [
+            'post_categories' => 'Posts in Category',
+            'post_tags' => 'Posts Tagged with',
+        ],
+
+        // Collections whose entries stand in for a taxonomy's term archives, and
+        // the taxonomy each one's heading uses.
+        'archive_collections' => [
+            'post_categories' => 'post_categories',
+            'post_tags' => 'post_tags',
+        ],
+
+        // What joins a term-archive heading to the site name. Set it to null to
+        // leave the site name off.
+        'separator' => ' | ',
+
+    ],
 
     /*
     |--------------------------------------------------------------------------

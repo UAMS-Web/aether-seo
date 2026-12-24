@@ -182,7 +182,8 @@ it('points the canonical at the origin when a localization opts in, and is self-
 });
 
 it('reads the origin URL from an origin entry object', function (): void {
-    // A real origin entry and a localization context pointing at it
+    // A real origin entry, saved to this test's own content directory, and a localization context pointing at it
+    $this->useTemporaryContent();
     $collection = Collection::make('pages');
     $collection->routes('/{slug}');
     $collection->save();

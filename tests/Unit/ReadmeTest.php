@@ -136,3 +136,22 @@ it('documents the canonical partial, its config keys and the registration point'
     // Expect the registration call
     expect(readmeText())->toContain('app(CanonicalUrl::class)->register(');
 });
+
+it('documents the title partial, its config keys and the registry with a worked example', function (): void {
+    // Expect the include line, and the partials it names to exist
+    expect(readmeText())->toContain('{{ partial:aether-seo::title }}')
+        ->and(dirname(__DIR__, 2).'/resources/views/title.antlers.html')->toBeFile()
+        ->and(dirname(__DIR__, 2).'/resources/views/term_heading.antlers.html')->toBeFile();
+
+    // Expect each titles config key named
+    $config = require dirname(__DIR__, 2).'/config/aether-seo.php';
+    $titles = is_array($config) && is_array($config['titles'] ?? null) ? $config['titles'] : [];
+    expect(array_keys($titles))->toBe(['heading_partial', 'term_headings', 'archive_collections', 'separator']);
+    foreach (array_keys($titles) as $key) {
+        expect(readmeText())->toContain('`titles.'.$key.'`');
+    }
+
+    // Expect the registration and the ordinal call in the worked example
+    expect(readmeText())->toContain('app(DocumentTitles::class)->register(')
+        ->and(readmeText())->toContain('->unique($entry, $compose($entry), $compose)');
+});

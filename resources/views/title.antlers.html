@@ -1,0 +1,12 @@
+{{#
+
+	@name Document title
+	@desc The `<title>` element for the document head. `{{ aether_title }}` composes it: a
+	      taxonomy term page and the collections `titles.archive_collections` lists get
+	      their descriptive heading followed by the site name; every other page gets its
+	      `document_title` computed, then its stored title, then the site name, with tags
+	      stripped and entities encoded. A host includes it with
+	      `{{ partial:aether-seo::title }}`.
+
+#}}
+<title>{{ aether_title }}</title>
