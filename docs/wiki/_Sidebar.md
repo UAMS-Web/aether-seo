@@ -3,11 +3,12 @@
 **Getting started**
 
 - [Installation (README)](https://github.com/UAMS-Web/aether-seo#installation)
-- [Walkthrough](Walkthrough.md)
+- [Adding the SEO tags to a layout](Adding-the-SEO-tags-to-a-layout.md)
 
 **Guides**
 
-- [Task guide](Task-guide.md)
+- [Registering a document title formula](Registering-a-document-title-formula.md)
+- [Adding a canonical URL source](Adding-a-canonical-URL-source.md)
 
 **Troubleshooting**
 
@@ -15,7 +16,8 @@
 
 **Reference**
 
-- [Reference](Reference.md)
+- [Configuration](Configuration.md)
+- [Tags, partials and fieldsets](Tags-partials-and-fieldsets.md)
 - [README](https://github.com/UAMS-Web/aether-seo#readme)
 
 **Project**

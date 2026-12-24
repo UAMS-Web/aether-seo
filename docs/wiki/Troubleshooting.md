@@ -1,19 +1,33 @@
-One entry per symptom, as you meet it: the message or behavior, its cause, and the fix.
+One entry per symptom, as you meet it: what the page does, its cause, and the fix.
 
-- [A symptom as the reader meets it](#a-symptom-as-the-reader-meets-it)
+- [A page has no meta description](#a-page-has-no-meta-description)
+- [A syndicated clinical resource points its canonical at itself](#a-syndicated-clinical-resource-points-its-canonical-at-itself)
+- [A canonical override is ignored](#a-canonical-override-is-ignored)
 - [Fixed](#fixed)
 
-## A symptom as the reader meets it
+## A page has no meta description
 
-The page does <what the reader sees>, and the log holds:
+The page source has `og:title` and `twitter:card` but no `<meta name="description">` and no `og:description`.
 
-```text
-local.ERROR: <the exact message>
-```
+**Cause:** none of the fields in `head.description` has a value on the entry, or the first one that does is stored as rich text. A rich-text value is dropped rather than written, so it cannot break the page.
 
-**Cause:** <why it happens.>
+**Fix:** fill the entry's `excerpt`, or add the field your collection uses to [`head.description`](Configuration.md#head). A rich-text value must be re-saved as plain text.
 
-**Fix:** <what to change.>
+## A syndicated clinical resource points its canonical at itself
+
+A clinical resource with *syndication* on and a source URL set has `<link rel="canonical">` naming its own page.
+
+**Cause:** the syndication rule lives in `uams-web/aether-clinical`, which registers it as a canonical source (`UAMS-Web/aether-clinical#304`). Until that add-on registers it, the chain falls through to the entry's own URL.
+
+**Fix:** update `uams-web/aether-clinical` to a release that registers the rule. See [Adding a canonical URL source](Adding-a-canonical-URL-source.md).
+
+## A canonical override is ignored
+
+An editor set *Canonical URL*, and the page still names its own address.
+
+**Cause:** the value is not an absolute `http` or `https` URL. A relative path such as `/about`, a value without a scheme such as `www.uams.edu/about`, or another scheme is ignored, and the next source applies.
+
+**Fix:** enter the full address, starting with `https://`.
 
 ## Fixed
 

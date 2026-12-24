@@ -1,0 +1,38 @@
+What a layout and a blueprint can use from the add-on. Every partial is included with `{{ partial:aether-seo::<name> }}`.
+
+## Partials
+
+| Partial | Writes | Notes |
+| --- | --- | --- |
+| `aether-seo::title` | `<title>` | The entry's `document_title`, then its stored `title`, then the site name, tags stripped and entities encoded. A term page and the [`titles.archive_collections`](Configuration.md#titles) get a heading and the site name. |
+| `aether-seo::seo_meta` | `description`, the `og:` tags, the `twitter:` tags, and `keywords` where configured | Sources come from [`head`](Configuration.md#head). Writes no title, robots, canonical or analytics tag. |
+| `aether-seo::canonical` | `<link rel="canonical">` | The stored override, registered sources, the origin entry, the entry's URL, then the current URL. The URL is entity-escaped. |
+| `aether-seo::term_heading` | A term archive's heading, such as "Posts in Category Events" | Can be included in a page `<h1>` too, so the wording lives in one place. |
+
+## Tags
+
+| Tag | Returns |
+| --- | --- |
+| `{{ aether_title }}` | The escaped `<title>` text, for a layout that writes its own element. |
+| `{{ aether_title:term_heading }}` | The escaped term heading. Takes a `taxonomy` parameter in place of the page's. |
+| `{{ aether_canonical }}` | The canonical URL, unescaped. Escape it with the `entities` modifier when writing it yourself. |
+| `{{ aether_seo:description }}` | The first value from the `head.description` chain, as stored. |
+| `{{ aether_seo:image }}` | The asset id of the first image from the `head.image` chain. Pass it to `{{ glide :src }}`. |
+| `{{ aether_seo:keywords }}` | The keyword list for the current collection, or nothing for a collection not configured. |
+
+## Fieldsets
+
+| Fieldset | Fields |
+| --- | --- |
+| `aether-seo::uamsweb_entry_seo_meta` | `canonical_from_origin` |
+| `aether-seo::uamsweb_entry_seo_robots` | `robots_index_meta`, `robots_follow_meta`, `robots_odp_meta`, `robots_imageindex_meta`, `robots_archive_meta`, `robots_snippet_meta`, `robots_canonical_meta` |
+| `aether-seo::uamsweb_entry_sitemap` | `include_in_xml_sitemap` |
+
+The handles match the UAMS site's own copies, so values already stored on entries keep working.
+
+## Example
+
+```antlers
+<h1>{{ partial:aether-seo::term_heading }}</h1>
+<link rel="canonical" href="{{ aether_canonical | entities }}">
+```
