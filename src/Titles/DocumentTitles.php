@@ -34,7 +34,18 @@ class DocumentTitles
     /**
      * Whether the formulas have been applied as computed fields yet.
      */
-    private bool $applied = false;
+    private bool $applied;
+
+    /**
+     * Start with nothing applied.
+     *
+     * Set here rather than as the property's default, which holds no line a
+     * test's coverage can reach.
+     */
+    public function __construct()
+    {
+        $this->applied = false;
+    }
 
     /**
      * Register the document title formula for a collection's entries.
