@@ -84,7 +84,6 @@ jobs:
       linux-only: true
       # See RUNNER LEGS in the header.
       windows-jobs: pest
-      mutate: false
       # `mutate: false` would skip this job too; it audits the `@pest-mutate-ignore` annotations
       # without a mutation pass.
       mutate-ignore: true
