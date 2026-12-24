@@ -85,3 +85,15 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 **Rejected.** Waiting for UAMS legal before declaring a license.
 
 **Companion.** `UAMS-Web/aether-seo#23`.
+
+## 2026-12-24: Per-entry social overrides do not carry over from WordPress (#15)
+
+**Decision.** The Facebook and Twitter title, description and image overrides that the WordPress SEO plugin stored on a page or post are not carried over. Social cards keep using the page title, the excerpt and the featured image, and no fields are added.
+
+**Why.** Overrides are rare in the data that could be measured. Local development exports (copies of development networks, not live production) hold 6 of 985 published pages and posts (0.61%) with any override of the SEOPress keys `_seopress_social_{fb,twitter}_{title,desc,img}`, and 3 of those carry an image. Method: each export was parsed and published pages and posts with a non-empty value per key were counted; a raw regex count over the same files gave the same totals. The live production share was not measured: it needs each network's key or exports of the live networks.
+
+**Rejected.** Carrying all three overrides: three new fields on every blueprint that imports the SEO fieldset, plus an importer change and a precedence rule, for a rare case. Carrying only the image: the same reasoning on a smaller scale. Measuring the live share first: it would have to be many times the sample to change the answer.
+
+**Residual.** If production carries many more overrides than the sample, those hand-tuned cards lose their tuning. Fields can be added later.
+
+**Companion.** `UAMS-Web/aether-seo#15`.
