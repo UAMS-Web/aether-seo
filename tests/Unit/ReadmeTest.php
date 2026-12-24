@@ -82,3 +82,13 @@ it('links the files it points readers to, and they exist', function (): void {
             ->and(dirname(__DIR__, 2).'/'.$path)->toBeFile();
     }
 });
+
+it('names the neighbors that keep JSON-LD and redirects', function (): void {
+    // Read the section that states what the add-on owns
+    $section = (string) preg_replace('/\A.*?^## What this add-on owns$(.*?)(?=^## |\z).*\z/ms', '$1', readmeText());
+
+    // Expect the section to exist and to hand each concern to its neighbor
+    expect($section)->not->toBe(readmeText())
+        ->toContain('[aether-schema](https://github.com/UAMS-Web/aether-schema) owns structured data')
+        ->toContain('[aether-redirects](https://github.com/UAMS-Web/aether-redirects) owns redirects');
+});
