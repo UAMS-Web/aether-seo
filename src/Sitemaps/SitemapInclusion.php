@@ -65,7 +65,7 @@ final class SitemapInclusion
         }
 
         // A password-protected entry is behind a password
-        if ((bool) $passwordProtected) {
+        if ($passwordProtected) {
             return false;
         }
 

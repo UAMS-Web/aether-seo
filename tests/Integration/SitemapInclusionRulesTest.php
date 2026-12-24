@@ -27,7 +27,7 @@ beforeEach(function (): void {
     $this->useTemporaryContent();
 
     // Routed collections for the status gate and the route gate, and one with no route
-    foreach (['pages' => '/{slug}', 'posts' => '/news/{slug}', 'post_tags' => '/tags/{slug}', 'people' => '/people/{slug}'] as $handle => $route) {
+    foreach (['pages' => '/{slug}', 'posts' => '/news/{slug}', 'post_tags' => '/tags/{slug}', 'people' => '/people/{slug}', 'events' => '/events/{slug}'] as $handle => $route) {
         $collection = Collection::make($handle);
         $collection->routes($route);
         $collection->save();
@@ -219,17 +219,29 @@ it('accepts a rule that takes the entry alone', function (): void {
     expect(sitemapInclusionValue(sitemapInclusionEntry('pages', 'one-argument')))->toBeFalse();
 });
 
-it('names an unknown mode in a warning and registers no gate for it', function (): void {
-    // Expect exactly one warning, naming the collection and the mode
-    Log::shouldReceive('warning')->once()->withArgs(
-        static fn (string $message, array $context): bool => str_contains($message, 'unknown sitemap inclusion mode')
-            && $context['collection'] === 'people' && $context['mode'] === 'sometimes',
+it('names an unknown mode in a warning and still gates the collections after it', function (): void {
+    // Expect exactly one warning, with its whole context
+    Log::shouldReceive('warning')->once()->with(
+        'aether-seo: unknown sitemap inclusion mode for a collection; no gate registered.',
+        ['collection' => 'people', 'mode' => 'sometimes', 'expected' => ['status', 'route']],
     );
-    config(['aether-seo.sitemap.inclusion' => ['people' => 'sometimes', 'posts' => 'status']]);
+    config(['aether-seo.sitemap.inclusion' => ['people' => 'sometimes', 'events' => 'status']]);
     app(SitemapInclusionRules::class)->apply();
 
+    // `events` has no gate from the boot-time defaults, so its gate came from the entry after the bad one
     expect(sitemapInclusionValue(sitemapInclusionEntry('people', 'unknown-mode', ['editors_only' => true])))->toBeNull()
-        ->and(sitemapInclusionValue(sitemapInclusionEntry('posts', 'known-mode', ['editors_only' => true])))->toBeFalse();
+        ->and(sitemapInclusionValue(sitemapInclusionEntry('events', 'known-mode', ['editors_only' => true])))->toBeFalse();
+});
+
+it('still gates the collections after one a registered rule covers', function (): void {
+    // A fresh registry with a rule for `people`, configured before `events`
+    config(['aether-seo.sitemap.inclusion' => ['people' => 'status', 'events' => 'status']]);
+    $rules = new SitemapInclusionRules;
+    $rules->register('people', static fn (StatamicEntry $entry, mixed $stored): bool => true);
+    $rules->apply();
+
+    expect(sitemapInclusionValue(sitemapInclusionEntry('people', 'ruled', ['editors_only' => true])))->toBeTrue()
+        ->and(sitemapInclusionValue(sitemapInclusionEntry('events', 'gated', ['editors_only' => true])))->toBeFalse();
 });
 
 it('registers no gate for an empty inclusion map, and logs nothing', function (): void {
@@ -241,18 +253,28 @@ it('registers no gate for an empty inclusion map, and logs nothing', function ()
     expect(sitemapInclusionValue(sitemapInclusionEntry('people', 'no-config', ['editors_only' => true])))->toBeNull();
 });
 
-it('names an inclusion value that is not a map in a warning', function (mixed $inclusion, string $message): void {
-    Log::shouldReceive('warning')->once()->withArgs(
-        static fn (string $logged): bool => str_contains($logged, $message),
+it('names an inclusion value that is not a map in a warning', function (): void {
+    Log::shouldReceive('warning')->once()->with(
+        'aether-seo: sitemap.inclusion is not a map of collection handles to modes; no gate registered.',
+        ['inclusion' => 'status'],
     );
-    config(['aether-seo.sitemap.inclusion' => $inclusion]);
+    config(['aether-seo.sitemap.inclusion' => 'status']);
     app(SitemapInclusionRules::class)->apply();
 
     expect(sitemapInclusionValue(sitemapInclusionEntry('people', 'bad-config', ['editors_only' => true])))->toBeNull();
-})->with([
-    'a string' => ['status', 'is not a map of collection handles to modes'],
-    'a list of handles' => [['people'], 'has no collection handle as its key'],
-]);
+});
+
+it('names an entry with no handle as its key, and still gates the collections after it', function (): void {
+    Log::shouldReceive('warning')->once()->with(
+        'aether-seo: a sitemap.inclusion entry has no collection handle as its key; no gate registered for it.',
+        ['key' => 0, 'mode' => 'people'],
+    );
+    config(['aether-seo.sitemap.inclusion' => ['people', 'events' => 'status']]);
+    app(SitemapInclusionRules::class)->apply();
+
+    expect(sitemapInclusionValue(sitemapInclusionEntry('people', 'listed-handle', ['editors_only' => true])))->toBeNull()
+        ->and(sitemapInclusionValue(sitemapInclusionEntry('events', 'after-listed', ['editors_only' => true])))->toBeFalse();
+});
 
 it('applies the configured gates when the application boots', function (): void {
     // The provider applied the registry at boot, before this test's collections existed
