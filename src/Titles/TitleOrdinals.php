@@ -90,7 +90,7 @@ class TitleOrdinals
         // The title clause only lets the Stache title index narrow the set: it allows the
         // whitespace a stored title may carry around it and ignores case, so the filter
         // below compares the trimmed titles exactly.
-        $narrowed = $query->where('title', 'regexp', '^\\s*'.preg_quote($title, '/').'\\s*$');
+        $narrowed = $query->where('title', 'regexp', sprintf('^\\s*%s\\s*$', preg_quote($title, '/')));
         // A narrowing guard for static analysis: `where()` hands back the same builder.
         // @pest-mutate-ignore: InstanceOfToTrue
         $candidates = $narrowed instanceof EntryQueryBuilder ? $narrowed->get() : [];

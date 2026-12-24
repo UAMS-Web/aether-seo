@@ -239,3 +239,16 @@ it('sorts findings by site, collection, URL and type', function (): void {
         'second pages /second/zebra noindex',
     ]);
 });
+
+it('reads a description that is not valid UTF-8 as missing', function (): void {
+    // Save a page, then give its excerpt a byte sequence that is not UTF-8, quietly so no search job encodes it
+    $entry = metadataAuditEntry('pages', 'broken', ['title' => 'A page with broken text']);
+    $entry->set('excerpt', "Caf\xC3\x28 hours");
+    $entry->saveQuietly();
+
+    // Run the audit over the pages
+    $report = (new MetadataAudit)->run(['pages'], []);
+
+    // Expect the description reported missing rather than the audit failing
+    expect(metadataAuditRows($report))->toBe([metadataAuditPage(Finding::MISSING_DESCRIPTION, 'broken', '', 'no description')]);
+});

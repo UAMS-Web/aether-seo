@@ -188,7 +188,7 @@ final class AuditCommand extends Command
             'collections' => $collections,
             'sites' => $sites,
             'counts' => $report->counts(),
-            'findings' => array_map(static fn (Finding $finding): array => $finding->toArray(), $report->findings),
+            'findings' => $report->findings,
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
     }
 
