@@ -93,3 +93,15 @@ it('names the neighbors that keep JSON-LD and redirects', function (): void {
         ->toContain('[aether-schema](https://github.com/UAMS-Web/aether-schema) owns structured data')
         ->toContain('[aether-redirects](https://github.com/UAMS-Web/aether-redirects) owns redirects');
 });
+
+it('documents the namespaced import for each SEO fieldset', function (): void {
+    // Check each fieldset the add-on serves
+    foreach (['uamsweb_entry_seo_meta', 'uamsweb_entry_seo_robots', 'uamsweb_entry_sitemap'] as $handle) {
+        // Expect the README to name its namespaced handle, and the file to exist
+        expect(readmeText())->toContain('`aether-seo::'.$handle.'`')
+            ->and(dirname(__DIR__, 2).'/resources/fieldsets/'.$handle.'.yaml')->toBeFile();
+    }
+
+    // Expect the import change spelled out for a blueprint
+    expect(readmeText())->toContain("- import: uamsweb_entry_seo_meta\n# after\n- import: aether-seo::uamsweb_entry_seo_meta");
+});
