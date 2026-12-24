@@ -2,7 +2,7 @@
 
 A Statamic add-on for the SEO layer of Aether sites: the SEO fields on entries, the meta description, Open Graph and Twitter card tags, canonical URLs, per-entry meta robots, the document title registry, `robots.txt`, the cross-site sitemap index and a metadata audit command.
 
-The add-on is new. So far it registers its service provider, its configuration and its view and fieldset namespaces, serves the SEO entry fieldsets and renders the meta description, Open Graph and Twitter card tags; the rest of the SEO code moves into it from the UAMS site in the tickets listed in [the issue tracker](https://github.com/UAMS-Web/aether-seo/issues).
+The add-on is new. So far it registers its service provider, its configuration and its view and fieldset namespaces, serves the SEO entry fieldsets and renders the meta description, Open Graph and Twitter card tags and the canonical URL; the rest of the SEO code moves into it from the UAMS site in the tickets listed in [the issue tracker](https://github.com/UAMS-Web/aether-seo/issues).
 
 ## What this add-on owns
 
@@ -53,6 +53,34 @@ The `head` section of [`config/aether-seo.php`](config/aether-seo.php) chooses t
 | `keywords` | `clinical_expertise` reads `alternate_name` rows by `text` | A meta keywords tag, only for the collections listed. |
 
 The `aether_seo:description`, `aether_seo:image` and `aether_seo:keywords` tags return the chosen values, for a layout that builds its own tags.
+
+## Canonical URL
+
+A layout includes the canonical link in its `<head>`:
+
+```antlers
+{{ partial:aether-seo::canonical }}
+```
+
+The first source that gives a URL wins:
+
+1. The stored override: the field `canonical.override_field` names (`robots_canonical_meta` by default), when it holds an absolute `http` or `https` URL. Anything else in it is ignored.
+2. Each resolver another add-on or the host registered, in registration order.
+3. The origin entry's URL, when the page is a localization and the field `canonical.origin_toggle` names (`canonical_from_origin` by default) is on.
+4. The page's own `permalink`.
+5. The `current_url`, for a page that is not an entry.
+
+The URL is entity-escaped. `{{ aether_canonical }}` returns it unescaped, for a layout that builds its own tag.
+
+To add a source, implement `UAMSWeb\Aether\Seo\Canonical\CanonicalResolver` and register it when your add-on boots. It runs after the stored override and before the origin entry:
+
+```php
+use UAMSWeb\Aether\Seo\Canonical\CanonicalUrl;
+
+app(CanonicalUrl::class)->register(new SyndicatedSourceResolver);
+```
+
+`resolve()` receives the page's Antlers context and returns a URL, or `null` to let the next source decide.
 
 ## Requirements
 

@@ -119,3 +119,20 @@ it('documents the head partial and each head config key', function (): void {
         expect(readmeText())->toContain('| `'.$key.'` |');
     }
 });
+
+it('documents the canonical partial, its config keys and the registration point', function (): void {
+    // Expect the include line, and the partial it names to exist
+    expect(readmeText())->toContain('{{ partial:aether-seo::canonical }}')
+        ->and(dirname(__DIR__, 2).'/resources/views/canonical.antlers.html')->toBeFile();
+
+    // Expect each canonical config key named with its default
+    $config = require dirname(__DIR__, 2).'/config/aether-seo.php';
+    $canonical = is_array($config) && is_array($config['canonical'] ?? null) ? $config['canonical'] : [];
+    expect($canonical)->toHaveCount(2);
+    foreach ($canonical as $key => $default) {
+        expect(readmeText())->toContain('`canonical.'.$key.'` names (`'.(is_string($default) ? $default : '').'` by default)');
+    }
+
+    // Expect the registration call
+    expect(readmeText())->toContain('app(CanonicalUrl::class)->register(');
+});

@@ -1,0 +1,16 @@
+{{#
+
+	@name Canonical URL
+	@desc The `<link rel="canonical">` tag for the document head. `{{ aether_canonical }}`
+	      picks the URL: a valid stored override first, then any resolver another add-on
+	      registered, then the origin entry for a localization that opts in, then the
+	      page's own URL, then the current URL. The URL is entity-escaped, since an
+	      override or a registered source can carry editor-entered text. A host includes
+	      it with `{{ partial:aether-seo::canonical }}`.
+
+#}}
+
+	{{ $canonical_url = {aether_canonical} }}
+	{{ if $canonical_url }}
+		<link rel="canonical" href="{{ $canonical_url | entities }}">
+	{{ /if }}

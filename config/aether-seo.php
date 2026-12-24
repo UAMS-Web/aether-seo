@@ -74,10 +74,23 @@ return [
     |--------------------------------------------------------------------------
     |
     | How an entry's canonical URL is chosen, and when an entry may override it.
+    | `{{ partial:aether-seo::canonical }}` takes the first of: the override
+    | field when it holds an absolute http(s) URL, any resolver another add-on
+    | registered, the origin entry when the origin toggle is on, the entry's
+    | own URL, then the current URL.
     |
     */
 
-    'canonical' => [],
+    'canonical' => [
+
+        // The entry field holding a hand-set canonical URL. A value that is not
+        // an absolute http or https URL is ignored.
+        'override_field' => 'robots_canonical_meta',
+
+        // The toggle that points a localization's canonical at its origin entry.
+        'origin_toggle' => 'canonical_from_origin',
+
+    ],
 
     /*
     |--------------------------------------------------------------------------
