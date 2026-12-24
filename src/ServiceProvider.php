@@ -11,6 +11,7 @@ use UAMSWeb\Aether\Seo\Console\AuditCommand;
 use UAMSWeb\Aether\Seo\Http\Controllers\RobotsController;
 use UAMSWeb\Aether\Seo\Http\Controllers\SitemapIndexController;
 use UAMSWeb\Aether\Seo\Sitemaps\SitemapamicDefaults;
+use UAMSWeb\Aether\Seo\Sitemaps\SitemapInclusionRules;
 use UAMSWeb\Aether\Seo\Titles\DocumentTitles;
 
 /**
@@ -82,6 +83,11 @@ class ServiceProvider extends AddonServiceProvider
         // Expose the registered title formulas once every provider has booted
         $this->app->booted(static function (): void {
             app(DocumentTitles::class)->apply();
+        });
+
+        // Expose the sitemap inclusion gates and registered rules once every provider has booted
+        $this->app->booted(static function (): void {
+            app(SitemapInclusionRules::class)->apply();
         });
 
         // Fill the Sitemapamic settings the host leaves out, once every provider's config is merged
