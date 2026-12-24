@@ -53,13 +53,25 @@ it('registers the aether-seo fieldset namespace on the resources/fieldsets direc
 });
 
 it('merges the config sections the later tickets fill in', function (): void {
-    // Expect each section to be present and empty under the add-on's handle
-    expect(config('aether-seo'))->toBe([
-        'titles' => [],
-        'head' => [],
-        'canonical' => [],
-        'robots' => [],
-        'sitemap' => [],
-        'audit' => [],
-    ]);
+    // Expect each section to be present under the add-on's handle, in order
+    expect(array_keys((array) config('aether-seo')))->toBe(['titles', 'head', 'canonical', 'robots', 'sitemap', 'audit']);
+});
+
+it('fills the keys a published config section leaves out, and keeps the host values', function (): void {
+    // A host config published before the head section gained keys, with one key of its own
+    config(['aether-seo.head' => ['keywords' => []], 'aether-seo.titles' => 'not a section']);
+
+    // Boot the provider again, as a request would
+    $provider = app()->getProvider(ServiceProvider::class);
+    if (! $provider instanceof ServiceProvider) {
+        throw new RuntimeException('The add-on provider is not registered.');
+    }
+
+    $provider->bootAddon();
+
+    // Expect the missing defaults added, the host's key kept, and a non-section left alone
+    expect(config('aether-seo.head.description'))->toBe(['excerpt', 'bio_short', 'spotlight_auto_excerpt'])
+        ->and(config('aether-seo.head.image'))->toBe(['featured_image_16_9', 'featured_image', 'spotlight_featured_image'])
+        ->and(config('aether-seo.head.keywords'))->toBe([])
+        ->and(config('aether-seo.titles'))->toBe('not a section');
 });

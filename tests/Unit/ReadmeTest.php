@@ -105,3 +105,17 @@ it('documents the namespaced import for each SEO fieldset', function (): void {
     // Expect the import change spelled out for a blueprint
     expect(readmeText())->toContain("- import: uamsweb_entry_seo_meta\n# after\n- import: aether-seo::uamsweb_entry_seo_meta");
 });
+
+it('documents the head partial and each head config key', function (): void {
+    // Expect the include line, and the partial it names to exist
+    expect(readmeText())->toContain('{{ partial:aether-seo::seo_meta }}')
+        ->and(dirname(__DIR__, 2).'/resources/views/seo_meta.antlers.html')->toBeFile();
+
+    // Expect a table row for each key the head config section carries
+    $config = require dirname(__DIR__, 2).'/config/aether-seo.php';
+    $head = is_array($config) && is_array($config['head'] ?? null) ? $config['head'] : [];
+    expect(array_keys($head))->toBe(['description', 'image', 'keywords']);
+    foreach (array_keys($head) as $key) {
+        expect(readmeText())->toContain('| `'.$key.'` |');
+    }
+});

@@ -39,12 +39,34 @@ return [
     | Head tags
     |--------------------------------------------------------------------------
     |
-    | The tags written into `<head>`: the meta description, and the Open Graph
-    | and Twitter card tags.
+    | The tags `{{ partial:aether-seo::seo_meta }}` writes into `<head>`: the meta
+    | description, the Open Graph and Twitter card tags and the meta keywords. Each
+    | chain lists entry field handles in order; the first one with a value feeds the
+    | tag, so a site names its own fields here.
     |
     */
 
-    'head' => [],
+    'head' => [
+
+        // The fields the meta, Open Graph and Twitter descriptions come from, in
+        // order. With no value, or when the first value is stored as rich text,
+        // the description tags are left out.
+        'description' => ['excerpt', 'bio_short', 'spotlight_auto_excerpt'],
+
+        // The single-asset fields the social image comes from, in order. The image
+        // is served through Glide at 1200x630, cropped to the asset's focal point;
+        // with no image the Twitter card is `summary` instead of
+        // `summary_large_image`.
+        'image' => ['featured_image_16_9', 'featured_image', 'spotlight_featured_image'],
+
+        // The collections that get a meta keywords tag, keyed by collection handle:
+        // `field` is the entry field holding one row per keyword and `key` the row
+        // key holding its text. Other collections get no keywords tag.
+        'keywords' => [
+            'clinical_expertise' => ['field' => 'alternate_name', 'key' => 'text'],
+        ],
+
+    ],
 
     /*
     |--------------------------------------------------------------------------
