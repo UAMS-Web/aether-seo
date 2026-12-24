@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Seo\Audit;
 
+use JsonSerializable;
+
 /**
  * One problem the metadata audit found on one entry.
  */
-final readonly class Finding
+final readonly class Finding implements JsonSerializable
 {
     /**
      * The description is empty, or the head partial would leave it out.
@@ -120,5 +122,15 @@ final readonly class Finding
             'value' => $this->value,
             'detail' => $this->detail,
         ];
+    }
+
+    /**
+     * The finding as JSON writes it: the same row as `toArray()`.
+     *
+     * @return array{type: string, site: string, collection: string, id: string, url: string, value: string, detail: string}
+     */
+    public function jsonSerialize(): array
+    {
+        return $this->toArray();
     }
 }

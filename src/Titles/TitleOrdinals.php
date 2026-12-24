@@ -61,11 +61,11 @@ class TitleOrdinals
     }
 
     /**
-     * The other entries in the entry's collection and site whose stored title is
-     * exactly the given one.
+     * The other entries in the entry's collection and site whose stored title,
+     * trimmed, is exactly the given one.
      *
      * @param  Entry  $entry  The entry to compare against, which is left out.
-     * @param  string  $title  The exact stored title.
+     * @param  string  $title  The trimmed stored title.
      * @return Collection<int, Entry> The matching peers.
      */
     public function entriesWithExactTitle(Entry $entry, string $title): Collection
@@ -78,24 +78,34 @@ class TitleOrdinals
 
         // Query by collection and title, so the Stache title index narrows the set
         $query = EntryFacade::query();
+        // The Stache entries driver, which the tests run on, always hands back this builder;
+        // another driver's builder finds nothing here (#44).
+        // @pest-mutate-ignore: InstanceOfToTrue,RemoveEarlyReturn
         if (! $query instanceof EntryQueryBuilder) {
             return new Collection;
         }
 
         $query->where('collection', $collection->handle());
-        $query->where('title', $title);
 
-        $candidates = $query->get();
+        // The title clause only lets the Stache title index narrow the set: it allows the
+        // whitespace a stored title may carry around it and ignores case, so the filter
+        // below compares the trimmed titles exactly.
+        $narrowed = $query->where('title', 'regexp', sprintf('^\\s*%s\\s*$', preg_quote($title, '/')));
+        // A narrowing guard for static analysis: `where()` hands back the same builder.
+        // @pest-mutate-ignore: InstanceOfToTrue
+        $candidates = $narrowed instanceof EntryQueryBuilder ? $narrowed->get() : [];
 
         // Keep entries in the same site with the same title, other than the entry itself
         $siteHandle = self::siteHandle($entry);
         $entryId = $entry->id();
 
+        // The instanceof is a narrowing guard for static analysis: an entry query returns only entries.
+        // @pest-mutate-ignore: InstanceOfToTrue
         return new Collection(is_iterable($candidates) ? iterator_to_array($candidates) : [])
             ->filter(static fn (mixed $other): bool => $other instanceof Entry
                 && $other->id() !== $entryId
                 && self::siteHandle($other) === $siteHandle
-                && $other->get('title') === $title)
+                && self::stringValue($other->get('title')) === $title)
             ->values();
     }
 
@@ -110,8 +120,12 @@ class TitleOrdinals
         // Read the handle from the entry's site object
         $site = $entry->site();
 
+        // A narrowing guard for static analysis: an entry always resolves a site.
+        // @pest-mutate-ignore: InstanceOfToTrue
         $handle = $site instanceof Site ? $site->handle() : null;
 
+        // A narrowing guard for static analysis: a site handle is always a string.
+        // @pest-mutate-ignore: EmptyStringToNotEmpty
         return is_string($handle) ? $handle : '';
     }
 
@@ -123,6 +137,9 @@ class TitleOrdinals
      */
     private static function stringValue(mixed $value): string
     {
+        // A title that is not scalar reads as empty; any other text in its place matches no
+        // peer, since no stored title equals it, so the entry still keeps its plain title.
+        // @pest-mutate-ignore: EmptyStringToNotEmpty
         return is_scalar($value) ? trim((string) $value) : '';
     }
 }

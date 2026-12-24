@@ -1,0 +1,14 @@
+Scanned 1 entries in pages; 1 findings.
+  missing_description: 0
+  placeholder_description: 0
+  duplicate_description: 0
+  description_too_short: 1
+  description_too_long: 0
+  missing_title: 0
+  placeholder_title: 0
+  duplicate_title: 0
+  title_too_short: 0
+  title_too_long: 0
+  noindex: 0
+type,site,collection,id,url,value,detail
+description_too_short,default,pages,cafe,/cafe,"Café hours","10 characters, under 50"
