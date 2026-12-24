@@ -241,6 +241,24 @@ it('matches peers on the stored title with its surrounding spaces trimmed', func
         ->and($plain->id())->toBe('id-a');
 });
 
+it('finds a peer whose stored title is padded from the entry with the plain title', function (): void {
+    // One entry with the title padded, which sorts first, and one with it plain
+    documentTitlesEntry('people', 'id-a', ['title' => '  Jane Doe  ']);
+    $plain = documentTitlesEntry('people', 'id-b', ['title' => 'Jane Doe']);
+
+    // Expect the plain entry to collide with the padded one
+    expect(app(TitleOrdinals::class)->unique($plain, 'Jane Doe', static fn (): string => 'Jane Doe'))->toBe('Jane Doe (2)');
+});
+
+it('finds a peer whose title holds pattern characters', function (): void {
+    // Two entries with the same title, which holds characters a pattern would read as syntax
+    documentTitlesEntry('people', 'id-a', ['title' => 'A.B (C)']);
+    $second = documentTitlesEntry('people', 'id-b', ['title' => 'A.B (C)']);
+
+    // Expect the second entry to collide with the first
+    expect(app(TitleOrdinals::class)->unique($second, 'A.B (C)', static fn (): string => 'A.B (C)'))->toBe('A.B (C) (2)');
+});
+
 it('reads a stored title that is a number as its text', function (): void {
     // An entry whose stored title is an integer
     $entry = documentTitlesEntry('people', 'id-a', ['title' => 2024]);

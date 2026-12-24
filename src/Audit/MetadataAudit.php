@@ -34,7 +34,8 @@ final class MetadataAudit
         // Read the published entries that render as a page
         $entries = [];
         $query = EntryFacade::query();
-        // A narrowing guard for static analysis: the facade hands back no other builder here.
+        // The Stache entries driver, which the tests run on, always hands back this builder;
+        // another driver's builder finds nothing here (#44).
         // @pest-mutate-ignore: InstanceOfToTrue,RemoveEarlyReturn
         if (! $query instanceof EntryQueryBuilder) {
             return new AuditReport(0, []);

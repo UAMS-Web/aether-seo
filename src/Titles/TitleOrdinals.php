@@ -61,11 +61,11 @@ class TitleOrdinals
     }
 
     /**
-     * The other entries in the entry's collection and site whose stored title is
-     * exactly the given one.
+     * The other entries in the entry's collection and site whose stored title,
+     * trimmed, is exactly the given one.
      *
      * @param  Entry  $entry  The entry to compare against, which is left out.
-     * @param  string  $title  The exact stored title.
+     * @param  string  $title  The trimmed stored title.
      * @return Collection<int, Entry> The matching peers.
      */
     public function entriesWithExactTitle(Entry $entry, string $title): Collection
@@ -78,7 +78,8 @@ class TitleOrdinals
 
         // Query by collection and title, so the Stache title index narrows the set
         $query = EntryFacade::query();
-        // A narrowing guard for static analysis: the facade hands back no other builder here.
+        // The Stache entries driver, which the tests run on, always hands back this builder;
+        // another driver's builder finds nothing here (#44).
         // @pest-mutate-ignore: InstanceOfToTrue,RemoveEarlyReturn
         if (! $query instanceof EntryQueryBuilder) {
             return new Collection;
@@ -86,9 +87,10 @@ class TitleOrdinals
 
         $query->where('collection', $collection->handle());
 
-        // The title clause only lets the Stache title index narrow the set: the query compares
-        // titles ignoring case, so the filter below still compares them exactly.
-        $narrowed = $query->where('title', $title);
+        // The title clause only lets the Stache title index narrow the set: it allows the
+        // whitespace a stored title may carry around it and ignores case, so the filter
+        // below compares the trimmed titles exactly.
+        $narrowed = $query->where('title', 'regexp', '^\\s*'.preg_quote($title, '/').'\\s*$');
         // A narrowing guard for static analysis: `where()` hands back the same builder.
         // @pest-mutate-ignore: InstanceOfToTrue
         $candidates = $narrowed instanceof EntryQueryBuilder ? $narrowed->get() : [];
@@ -103,7 +105,7 @@ class TitleOrdinals
             ->filter(static fn (mixed $other): bool => $other instanceof Entry
                 && $other->id() !== $entryId
                 && self::siteHandle($other) === $siteHandle
-                && $other->get('title') === $title)
+                && self::stringValue($other->get('title')) === $title)
             ->values();
     }
 

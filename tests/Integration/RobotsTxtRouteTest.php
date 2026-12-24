@@ -6,6 +6,7 @@ use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Route;
 use Statamic\Facades\GlobalSet;
 use Statamic\Facades\Site;
+use Statamic\Facades\URL;
 use Statamic\Globals\GlobalSet as StatamicGlobalSet;
 use Statamic\Globals\Variables;
 use Statamic\Sites\Site as StatamicSite;
@@ -240,6 +241,21 @@ it('builds the sitemap URL with one slash on a site whose URL is the root', func
     // Expect one slash before the file name
     expect($response->getContent())->toBe('Sitemap: '.url('/').'/sitemaps.xml'."\n")
         ->and($response->getContent())->not->toContain('//sitemaps.xml');
+});
+
+it('builds the sitemap URL with one slash when the host enforces trailing slashes', function (): void {
+    // Enforce trailing slashes, which persist in the worker until reset
+    URL::enforceTrailingSlashes();
+    $this->beforeApplicationDestroyed(static function (): void {
+        URL::enforceTrailingSlashes(false);
+    });
+    Site::setSites(['default' => ['name' => 'Main', 'url' => 'https://www.example.test', 'locale' => 'en_US']]);
+
+    // Request the route
+    $response = get('/robots.txt');
+
+    // Expect one slash before the file name
+    expect($response->getContent())->toBe("Sitemap: https://www.example.test/sitemaps.xml\n");
 });
 
 it('includes the Sitemap line when the config leaves the setting out', function (): void {
