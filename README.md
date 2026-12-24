@@ -2,7 +2,7 @@
 
 A Statamic add-on for the SEO layer of Aether sites: the SEO fields on entries, the meta description, Open Graph and Twitter card tags, canonical URLs, per-entry meta robots, the document title registry, `robots.txt`, the cross-site sitemap index and a metadata audit command.
 
-The add-on is new. It registers its service provider, its configuration and its view and fieldset namespaces so far, and the SEO code moves into it from the UAMS site in the tickets listed in [the issue tracker](https://github.com/UAMS-Web/aether-seo/issues).
+The add-on is new. So far it registers its service provider, its configuration and its view and fieldset namespaces, and serves the SEO entry fieldsets; the rest of the SEO code moves into it from the UAMS site in the tickets listed in [the issue tracker](https://github.com/UAMS-Web/aether-seo/issues).
 
 ## What this add-on owns
 
@@ -12,6 +12,27 @@ Two neighbors keep their own concerns, and this add-on does not duplicate them:
 
 - [aether-schema](https://github.com/UAMS-Web/aether-schema) owns structured data: the JSON-LD a page carries.
 - [aether-redirects](https://github.com/UAMS-Web/aether-redirects) owns redirects: where an old or moved URL sends a visitor.
+
+## SEO fields on entries
+
+The add-on serves the three fieldsets an entry blueprint imports for its SEO fields, under the `aether-seo::` namespace:
+
+| Fieldset | Fields |
+| --- | --- |
+| `aether-seo::uamsweb_entry_seo_meta` | `canonical_from_origin` |
+| `aether-seo::uamsweb_entry_seo_robots` | `robots_index_meta`, `robots_follow_meta`, `robots_odp_meta`, `robots_imageindex_meta`, `robots_archive_meta`, `robots_snippet_meta`, `robots_canonical_meta` |
+| `aether-seo::uamsweb_entry_sitemap` | `include_in_xml_sitemap` |
+
+The field handles are the ones the UAMS site's own copies use, so values already stored on entries and the WordPress importer's field mapping keep working. To use the add-on's copy, a blueprint changes its import to the namespaced handle:
+
+```yaml
+# before
+- import: uamsweb_entry_seo_meta
+# after
+- import: aether-seo::uamsweb_entry_seo_meta
+```
+
+The site keeps its own bare-handle copies until every add-on that imports them has switched.
 
 ## Requirements
 

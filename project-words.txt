@@ -13,6 +13,9 @@
 # `fieldsets` is Statamic's own name for a reusable field group and the `resources/fieldsets` directory an add-on
 # registers, and `Sitemapamic` is the `mitydigital/sitemapamic` package aether-seo requires (american-english-prose,
 # first category: names that cannot be reworded).
+# `noindex`, `noarchive`, `noimageindex`, `noodp` and `nosnippet` are meta robots directive values, `uamsweb` and
+# `imageindex` are fragments of the SEO field handles stored entries use, and `DMOZ` is the closed web directory the
+# `robots_odp_meta` help text names (american-english-prose, first category: names that cannot be reworded).
 absint
 ABSPATH
 acfcdt
@@ -134,6 +137,7 @@ dialable
 Disambiguator
 Disjointness
 dlopen
+DMOZ
 DOAU
 docaptions
 docblocks
@@ -262,6 +266,7 @@ IDML
 IDOR
 ilivehealthy
 imagedata
+imageindex
 imagename
 Imagick
 imask
@@ -354,16 +359,21 @@ nicename
 nightwatch
 nikic
 noamp
+noarchive
 NOCDATA
 NODEFDTD
 NOERROR
 noexec
+noimageindex
 NOIMPLIED
+noindex
 NOMINATIM
 nonbinary
 nondeterministically
+noodp
 noopener
 noout
+nosnippet
 nosystem
 notequals
 notfrom
@@ -601,6 +611,7 @@ uamshealth
 uamshealthmu
 uamsnow
 uamspeople
+uamsweb
 uamswppusher
 uasys
 ueberdosis

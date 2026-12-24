@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace UAMSWeb\Aether\Seo\Tests;
 
 use Illuminate\Foundation\Application;
+use Statamic\Addons\Manifest;
 use Statamic\Testing\AddonTestCase;
 use UAMSWeb\Aether\Seo\ServiceProvider;
+use UAMSWeb\Aether\Shared\ServiceProvider as SharedServiceProvider;
 
 /**
  * Base class for the Integration suite: boots a minimal Statamic through
@@ -22,7 +24,9 @@ abstract class TestCase extends AddonTestCase
     protected string $addonServiceProvider = ServiceProvider::class;
 
     /**
-     * Give each parallel worker its own add-on manifest.
+     * Register the shared add-on's provider after Statamic's own, so the
+     * `aether-shared::` fields the SEO fieldsets import resolve, and give each
+     * parallel worker its own add-on manifest.
      *
      * Testbench's workers share one application skeleton, and Testbench gives each
      * its own `services.php` and `packages.php` but not Statamic's `addons.php`.
@@ -44,7 +48,7 @@ abstract class TestCase extends AddonTestCase
             $_SERVER['STATAMIC_ADDONS_CACHE'] = $manifest;
         }
 
-        return parent::getPackageProviders($app);
+        return [...parent::getPackageProviders($app), SharedServiceProvider::class];
     }
 
     /**
@@ -69,6 +73,21 @@ abstract class TestCase extends AddonTestCase
     {
         // Let Statamic's test case configure the environment first
         parent::getEnvironmentSetUp($app);
+
+        // List the shared add-on beside this one, which Statamic's test case does not, so its
+        // `aether-shared::` fieldset namespace registers as it does in a host
+        $manifest = $app->make(Manifest::class);
+        $manifest->manifest = [
+            ...($manifest->manifest ?? []),
+            'uams-web/aether-shared' => [
+                'id' => 'uams-web/aether-shared',
+                'slug' => null,
+                'version' => 'dev-main',
+                'namespace' => 'UAMSWeb\\Aether\\Shared',
+                'autoload' => 'src/',
+                'provider' => SharedServiceProvider::class,
+            ],
+        ];
 
         // Point the license-check cache at this worker's directory, if any
         $path = self::outpostCachePath($_SERVER['TEST_TOKEN'] ?? null);
