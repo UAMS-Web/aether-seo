@@ -2,7 +2,7 @@
 
 A Statamic add-on for the SEO layer of Aether sites: the SEO fields on entries, the meta description, Open Graph and Twitter card tags, canonical URLs, per-entry meta robots, the document title registry, `robots.txt`, the cross-site sitemap index and a metadata audit command.
 
-The add-on is new. So far it registers its service provider, its configuration and its view and fieldset namespaces, serves the SEO entry fieldsets and renders the document title, the meta description, Open Graph and Twitter card tags and the canonical URL, serves `robots.txt` and audits the metadata entries ship; the rest of the SEO code moves into it from the UAMS site in the tickets listed in [the issue tracker](https://github.com/UAMS-Web/aether-seo/issues).
+The add-on is new. So far it registers its service provider, its configuration and its view and fieldset namespaces, serves the SEO entry fieldsets and renders the document title, the meta description, Open Graph and Twitter card tags and the canonical URL, serves `robots.txt` and the cross-site sitemap index, sets Sitemapamic's defaults, and audits the metadata entries ship; the rest of the SEO code moves into it from the UAMS site in the tickets listed in [the issue tracker](https://github.com/UAMS-Web/aether-seo/issues).
 
 ## What this add-on owns
 
@@ -125,6 +125,24 @@ The add-on serves `/robots.txt` for the whole domain as `text/plain; charset=utf
 | `robots.txt_sitemap` | `true` | Whether to append the `Sitemap:` line. |
 
 A host that defines its own `/robots.txt` route keeps it: the add-on registers its route among Statamic's web routes, which load after the host's route files, and skips it when a `GET` route for the path already exists. To move a host onto the add-on's route, delete the host's route and controller; the add-on reads the same `seo` global and `robots` field by default. The Control Panel blueprint for that global stays with the host.
+
+## Sitemaps
+
+[Sitemapamic](https://github.com/mitydigital/statamic-sitemapamic) serves each site's `sitemap.xml`. The add-on serves the index across sites at `/sitemaps.xml`, an `application/xml` `<sitemapindex>` with one XML-escaped `<loc>` per configured site, which the `Sitemap:` line in `robots.txt` points at. Like `/robots.txt`, a host that defines its own `/sitemaps.xml` route keeps it, and `sitemap.index_route` set to `false` registers none.
+
+The add-on also fills Sitemapamic's settings once the application has booted:
+
+- `collections`: the list in `sitemap.collections`, with no wildcard. The default is the UAMS site's list: `pages`, `posts`, `people`, `clinical_expertise`, `knowledge_bases`, `post_categories` and `post_tags`. A handle with no collection is skipped. A host replaces the list by publishing `config/aether-seo.php` and setting `sitemap.collections`.
+- `taxonomies`: none, so no term archive is listed.
+- `defaults`: no `changefreq` or `priority`.
+- `mappings.include`: `meta_include_in_xml_sitemap`, the computed Sitemapamic reads to leave an entry out.
+
+A host that publishes its own `config/sitemapamic.php` keeps every key the file sets. The one exception is the `include` mapping, which is added to a `mappings` key that does not name its own.
+
+| Key | Default | Effect |
+| --- | --- | --- |
+| `sitemap.index_route` | `true` | Whether the add-on registers `/sitemaps.xml`. |
+| `sitemap.collections` | the UAMS list above | The collections Sitemapamic lists. |
 
 ## Metadata audit
 

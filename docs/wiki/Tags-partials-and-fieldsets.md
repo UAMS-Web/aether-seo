@@ -24,6 +24,7 @@ What a layout and a blueprint can use from the add-on, the route it serves and i
 
 | Path | Name | Serves |
 | --- | --- | --- |
+| `/sitemaps.xml` | `aether-seo.sitemap-index` | A `<sitemapindex>` with each site's `sitemap.xml`, as `application/xml`. Registered only when the host has no `/sitemaps.xml` route of its own. Since v0.2.0. |
 | `/robots.txt` | `aether-seo.robots` | The rules on the [`robots`](Configuration.md#robots) global field, then the `Sitemap:` line, as plain text. Registered only when the host has no `/robots.txt` route of its own. Since v0.2.0. |
 
 ## Console command

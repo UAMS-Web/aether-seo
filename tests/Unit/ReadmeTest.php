@@ -156,6 +156,28 @@ it('documents the robots.txt route and each of its config keys with its default'
     }
 });
 
+it('documents the sitemap index, the Sitemapamic settings and the sitemap config keys', function (): void {
+    // Expect the index, the include mapping and the host-file rule
+    expect(readmeText())->toContain('## Sitemaps')
+        ->and(readmeText())->toContain('`/sitemaps.xml`')
+        ->and(readmeText())->toContain('`mappings.include`: `meta_include_in_xml_sitemap`')
+        ->and(readmeText())->toContain('A host that publishes its own `config/sitemapamic.php` keeps every key the file sets');
+
+    // Expect each default collection named, and a row for each sitemap key
+    $config = require dirname(__DIR__, 2).'/config/aether-seo.php';
+    $sitemap = is_array($config) && is_array($config['sitemap'] ?? null) ? $config['sitemap'] : [];
+    expect($sitemap)->toHaveCount(2);
+    $collections = is_array($sitemap['collections'] ?? null) ? $sitemap['collections'] : [];
+    expect($collections)->toHaveCount(7);
+    foreach ($collections as $handle) {
+        expect(readmeText())->toContain('`'.(is_string($handle) ? $handle : '').'`');
+    }
+
+    foreach (array_keys($sitemap) as $key) {
+        expect(readmeText())->toContain('| `sitemap.'.$key.'` |');
+    }
+});
+
 it('documents the audit command, its exit statuses, every finding type and every config key', function (): void {
     // Expect the command, its options and its exit statuses
     expect(readmeText())->toContain('php artisan seo:audit')
