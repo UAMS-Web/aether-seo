@@ -7,9 +7,8 @@ namespace UAMSWeb\Aether\Seo\Titles;
 use Illuminate\Support\Collection;
 use Statamic\Entries\Collection as StatamicCollection;
 use Statamic\Entries\Entry;
-use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Sites\Site;
-use Statamic\Stache\Query\EntryQueryBuilder;
+use UAMSWeb\Aether\Seo\Entries\EntryQuery;
 
 /**
  * Keeps composed document titles unique within a collection and site by adding
@@ -18,7 +17,7 @@ use Statamic\Stache\Query\EntryQueryBuilder;
  * A registered title formula calls {@see unique()} with the title it composed
  * and a way to compose a peer's. Only entries whose stored `title` matches can
  * collide, on the assumption that the stored title is part of the composed one,
- * so an index-scoped exact-title lookup gates the work: an entry with a unique
+ * so an index-scoped title lookup gates the work: an entry with a unique
  * stored title composes no peer's title at all.
  */
 class TitleOrdinals
@@ -76,24 +75,22 @@ class TitleOrdinals
             return new Collection;
         }
 
-        // Query by collection and title, so the Stache title index narrows the set
-        $query = EntryFacade::query();
-        // The Stache entries driver, which the tests run on, always hands back this builder;
-        // another driver's builder finds nothing here (#44).
-        // @pest-mutate-ignore: InstanceOfToTrue,RemoveEarlyReturn
-        if (! $query instanceof EntryQueryBuilder) {
+        // Query by collection and title, so the driver narrows the set before any peer title is composed
+        $query = EntryQuery::make();
+        // A builder this add-on cannot call finds no peers, so the entry keeps its plain title.
+        if ($query === null) {
             return new Collection;
         }
 
+        // The title clause only narrows the set, on either driver: it allows the whitespace a
+        // stored title may carry around it and ignores case, and a `like` wildcard or a
+        // backslash in the title only widens the match, so the filter below compares the
+        // trimmed titles exactly. A backslash becomes the one-character wildcard, since a
+        // database may read it as the escape character.
         $query->where('collection', $collection->handle());
+        $query->where('title', 'like', '%'.str_replace('\\', '_', $title).'%');
 
-        // The title clause only lets the Stache title index narrow the set: it allows the
-        // whitespace a stored title may carry around it and ignores case, so the filter
-        // below compares the trimmed titles exactly.
-        $narrowed = $query->where('title', 'regexp', sprintf('^\\s*%s\\s*$', preg_quote($title, '/')));
-        // A narrowing guard for static analysis: `where()` hands back the same builder.
-        // @pest-mutate-ignore: InstanceOfToTrue
-        $candidates = $narrowed instanceof EntryQueryBuilder ? $narrowed->get() : [];
+        $candidates = $query->get();
 
         // Keep entries in the same site with the same title, other than the entry itself
         $siteHandle = self::siteHandle($entry);

@@ -14,6 +14,7 @@ use Statamic\Sites\Site;
 use UAMSWeb\Aether\Seo\Audit\AuditReport;
 use UAMSWeb\Aether\Seo\Audit\Finding;
 use UAMSWeb\Aether\Seo\Audit\MetadataAudit;
+use UAMSWeb\Aether\Seo\Audit\UnreadableEntries;
 
 /**
  * `php artisan seo:audit`: reports pages with a missing, placeholder, duplicated or
@@ -30,7 +31,7 @@ use UAMSWeb\Aether\Seo\Audit\MetadataAudit;
 final class AuditCommand extends Command
 {
     /**
-     * Exit status when the audit could not run: a bad option or no collection to read.
+     * Exit status when the audit could not run: a bad option, no collection to read, or entries it cannot query.
      */
     public const int INVALID = 2;
 
@@ -56,8 +57,16 @@ final class AuditCommand extends Command
             return self::INVALID;
         }
 
-        // Run the audit and print it in the requested format
-        $report = $audit->run($collections, $sites);
+        // Run the audit, refusing to report on entries it could not read
+        try {
+            $report = $audit->run($collections, $sites);
+        } catch (UnreadableEntries $unreadableEntries) {
+            $this->components->error($unreadableEntries->getMessage());
+
+            return self::INVALID;
+        }
+
+        // Print the report in the requested format
         match ($format) {
             'json' => $this->printJson($report, $collections, $sites),
             'csv' => $this->printCsv($report, $collections),
