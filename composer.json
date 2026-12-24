@@ -1,6 +1,7 @@
 {
     "name": "uams-web/aether-seo",
     "description": "SEO fields, head tags, document titles, robots.txt, sitemaps and a metadata audit for Aether sites.",
+    "license": "MIT",
     "keywords": [
         "statamic",
         "statamic-addon",
