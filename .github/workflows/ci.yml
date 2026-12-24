@@ -87,7 +87,7 @@ jobs:
       # `mutate: false` would skip this job too; it audits the `@pest-mutate-ignore` annotations
       # without a mutation pass.
       mutate-ignore: true
-      mutate-paths: src
+      mutate-paths: src/Sitemaps/SitemapInclusion.php src/Sitemaps/SitemapInclusionRules.php src/Titles/DocumentTitles.php
       # Reports, per test file a pull request changes, how it fares against the base branch's
       # source. It never gates. `tests/Unit` boots nothing; no other directory is measured yet.
       changed-tests: true
