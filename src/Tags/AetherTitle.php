@@ -44,9 +44,7 @@ class AetherTitle extends Tags
             $archives = config('aether-seo.titles.archive_collections');
             $collection = self::handleOf(self::unwrap($context['collection'] ?? null));
             $taxonomy = is_array($archives) && is_string($archives[$collection] ?? null) ? $archives[$collection] : '';
-            if ($taxonomy !== '') {
-                $context['taxonomy'] = $taxonomy;
-            }
+            $context['taxonomy'] = $taxonomy;
         }
 
         if ($taxonomy !== '') {
@@ -150,6 +148,8 @@ class AetherTitle extends Tags
         // Read the name from the current site object
         $site = Site::current();
 
+        // A narrowing guard for static analysis: the current site is always a site.
+        // @pest-mutate-ignore: InstanceOfToTrue
         $name = $site instanceof StatamicSite ? $site->name() : null;
 
         return is_string($name) ? $name : null;
@@ -167,6 +167,8 @@ class AetherTitle extends Tags
         // Strip the markup, then encode what is left
         $stripped = Str::stripTags($value);
 
+        // A narrowing guard for static analysis: stripping tags from a string gives a string.
+        // @pest-mutate-ignore: EmptyStringToNotEmpty
         return Html::entities(is_string($stripped) ? $stripped : '');
     }
 

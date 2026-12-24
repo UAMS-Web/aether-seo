@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Seo;
 
-use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Route;
 use Statamic\Providers\AddonServiceProvider;
 use UAMSWeb\Aether\Seo\Console\AuditCommand;
@@ -43,15 +42,6 @@ class ServiceProvider extends AddonServiceProvider
     protected $fieldsetNamespace = 'aether-seo';
 
     /**
-     * The Artisan commands the add-on registers.
-     *
-     * @var list<class-string<Command>>
-     */
-    protected $commands = [
-        AuditCommand::class,
-    ];
-
-    /**
      * The Vite build of the Control Panel assets. `input` and `publicDirectory`
      * must match `vite.config.js`; the built files are committed under
      * `resources/dist`.
@@ -79,6 +69,9 @@ class ServiceProvider extends AddonServiceProvider
     {
         // Fill each config section's missing keys from the add-on's defaults
         $this->mergeSectionDefaults();
+
+        // Register the Artisan commands, which Artisan resolves only when it starts
+        $this->commands([AuditCommand::class]);
 
         // Expose the registered title formulas once every provider has booted
         $this->app->booted(static function (): void {
@@ -118,7 +111,7 @@ class ServiceProvider extends AddonServiceProvider
     private static function registerRouteUnlessServed(string $uri, string $switch, string $controller, string $name): void
     {
         // Leave the path alone when the host turned the route off or serves it itself
-        if (config($switch, true) === false || self::hostServes($uri)) {
+        if (config($switch) === false || self::hostServes($uri)) {
             return;
         }
 
@@ -183,6 +176,9 @@ class ServiceProvider extends AddonServiceProvider
         // Read the add-on's own defaults and the merged config
         $defaults = require __DIR__.'/../config/aether-seo.php';
         $config = config('aether-seo');
+        // The add-on's own file always returns an array, so the second test alone decides; and a
+        // config that is not an array is written back unchanged either way.
+        // @pest-mutate-ignore: BooleanOrToBooleanAnd
         if (! is_array($defaults) || ! is_array($config)) {
             return;
         }

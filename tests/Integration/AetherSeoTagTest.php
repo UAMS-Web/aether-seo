@@ -104,3 +104,23 @@ it('ignores a chain that is not a list of field handles', function (): void {
     expect($notList)->toBe('')
         ->and($mixed)->toBe('Set.');
 });
+
+it('returns no keywords when the config entry names no field or no key', function (array $source): void {
+    // A config entry missing one of its two names, and a context that would answer for the missing one
+    config(['aether-seo.head.keywords' => ['pages' => $source]]);
+    $rows = [['text' => 'Heart', '' => 'Lung']];
+
+    // Expect no keywords
+    expect(aetherSeoTag(['collection' => ['handle' => 'pages'], 'alternate_name' => $rows, '' => $rows])->keywords())->toBe([]);
+})->with([
+    'no field' => [['key' => 'text']],
+    'no key' => [['field' => 'alternate_name']],
+]);
+
+it('drops a keyword that is an empty collection', function (): void {
+    // Rows whose first keyword is an empty collection
+    $rows = [['text' => collect()], ['text' => 'Heart']];
+
+    // Expect only the set keyword
+    expect(aetherSeoTag(['collection' => ['handle' => 'clinical_expertise'], 'alternate_name' => $rows])->keywords())->toBe(['Heart']);
+});

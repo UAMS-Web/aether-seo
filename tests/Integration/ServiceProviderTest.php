@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\View;
 use Illuminate\View\FileViewFinder;
 use Statamic\Facades\Addon;
@@ -74,4 +76,33 @@ it('fills the keys a published config section leaves out, and keeps the host val
         ->and(config('aether-seo.head.image'))->toBe(['featured_image_16_9', 'featured_image', 'spotlight_featured_image'])
         ->and(config('aether-seo.head.keywords'))->toBe([])
         ->and(config('aether-seo.titles'))->toBe('not a section');
+});
+
+it('fills the Sitemapamic collections from the handles in the list, and lets a published file win', function (): void {
+    // A published Sitemapamic file in a config directory of this test's own, and a collection list with entries that are not handles
+    $directory = sys_get_temp_dir().'/aether-seo-config-'.uniqid('', true);
+    File::ensureDirectoryExists($directory);
+    File::put($directory.'/sitemapamic.php', "<?php\n\nreturn ['taxonomies' => ['topics']];\n");
+    $this->beforeApplicationDestroyed(static function () use ($directory): void {
+        File::deleteDirectory($directory);
+    });
+    app()->useConfigPath($directory);
+    config(['aether-seo.sitemap.collections' => [5, '', 'pages'], 'sitemapamic' => ['taxonomies' => ['topics']]]);
+
+    // Fill the settings again, as the booted callback does
+    $provider = app()->getProvider(ServiceProvider::class);
+    if (! $provider instanceof ServiceProvider) {
+        throw new RuntimeException('The add-on provider is not registered.');
+    }
+
+    new ReflectionMethod($provider, 'mergeSitemapamicDefaults')->invoke($provider);
+
+    // Expect only the handle listed, and the value the published file sets kept
+    expect(config('sitemapamic.collections'))->toBe(['pages'])
+        ->and(config('sitemapamic.taxonomies'))->toBe(['topics']);
+});
+
+it('registers the audit command', function (): void {
+    // Expect Artisan to know the command
+    expect(array_key_exists('seo:audit', Artisan::all()))->toBeTrue();
 });

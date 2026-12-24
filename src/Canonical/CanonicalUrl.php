@@ -97,8 +97,13 @@ class CanonicalUrl
             return false;
         }
 
+        // A URL that passes the filter always has a scheme, so the cast never meets null.
+        // @pest-mutate-ignore: RemoveStringCast
         $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
 
+        // An http(s) URL that passes the filter always has a non-empty host, so neither the
+        // cast nor the comparison with an empty string can change the answer.
+        // @pest-mutate-ignore: RemoveStringCast,EmptyStringToNotEmpty
         return in_array($scheme, ['http', 'https'], true) && (string) parse_url($url, PHP_URL_HOST) !== '';
     }
 

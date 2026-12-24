@@ -14,6 +14,7 @@ use Statamic\Sites\Site;
 use UAMSWeb\Aether\Seo\Audit\AuditReport;
 use UAMSWeb\Aether\Seo\Audit\Finding;
 use UAMSWeb\Aether\Seo\Audit\MetadataAudit;
+use UAMSWeb\Aether\Seo\Entries\UnreadableEntries;
 
 /**
  * `php artisan seo:audit`: reports pages with a missing, placeholder, duplicated or
@@ -30,7 +31,7 @@ use UAMSWeb\Aether\Seo\Audit\MetadataAudit;
 final class AuditCommand extends Command
 {
     /**
-     * Exit status when the audit could not run: a bad option or no collection to read.
+     * Exit status when the audit could not run: a bad option, no collection to read, or entries it cannot query.
      */
     public const int INVALID = 2;
 
@@ -56,8 +57,16 @@ final class AuditCommand extends Command
             return self::INVALID;
         }
 
-        // Run the audit and print it in the requested format
-        $report = $audit->run($collections, $sites);
+        // Run the audit, refusing to report on entries it could not read
+        try {
+            $report = $audit->run($collections, $sites);
+        } catch (UnreadableEntries $unreadableEntries) {
+            $this->components->error($unreadableEntries->getMessage());
+
+            return self::INVALID;
+        }
+
+        // Print the report in the requested format
         match ($format) {
             'json' => $this->printJson($report, $collections, $sites),
             'csv' => $this->printCsv($report, $collections),
@@ -84,8 +93,12 @@ final class AuditCommand extends Command
         // With neither, read every collection whose entries have a URL
         if ($chosen === []) {
             $default = SiteFacade::default();
+            // A narrowing guard for static analysis: the default site is always a site.
+            // @pest-mutate-ignore: InstanceOfToTrue
             $site = $default instanceof Site ? $default->handle() : null;
             foreach (CollectionFacade::all() as $collection) {
+                // A narrowing guard for static analysis: the repository holds only collections.
+                // @pest-mutate-ignore: InstanceOfToTrue
                 $handle = $collection instanceof Collection ? $collection->handle() : null;
                 if (is_string($handle) && $collection->route($site) !== null) {
                     $chosen[] = $handle;
@@ -165,7 +178,7 @@ final class AuditCommand extends Command
             $this->newLine();
             $this->table(
                 ['Type', 'Site', 'Collection', 'ID', 'URL', 'Value', 'Detail'],
-                array_map(static fn (Finding $finding): array => array_values($finding->toArray()), $report->findings),
+                array_map(static fn (Finding $finding): array => $finding->toArray(), $report->findings),
             );
         }
     }
@@ -184,7 +197,7 @@ final class AuditCommand extends Command
             'collections' => $collections,
             'sites' => $sites,
             'counts' => $report->counts(),
-            'findings' => array_map(static fn (Finding $finding): array => $finding->toArray(), $report->findings),
+            'findings' => $report->findings,
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
     }
 
@@ -204,18 +217,22 @@ final class AuditCommand extends Command
 
         // Write the header and one row per finding
         $stream = fopen('php://temp', 'r+');
+        // A narrowing guard for static analysis: opening a temporary stream does not fail.
+        // @pest-mutate-ignore: FalseToTrue
         if ($stream === false) {
             return;
         }
 
         fputcsv($stream, ['type', 'site', 'collection', 'id', 'url', 'value', 'detail'], escape: '');
         foreach ($report->findings as $finding) {
-            fputcsv($stream, array_values($finding->toArray()), escape: '');
+            fputcsv($stream, $finding->toArray(), escape: '');
         }
 
         rewind($stream);
+        // A narrowing guard for static analysis: reading back a temporary stream does not fail.
+        // The stream closes when this method returns and its last reference goes.
+        // @pest-mutate-ignore: RemoveStringCast
         $this->getOutput()->write((string) stream_get_contents($stream));
-        fclose($stream);
     }
 
     /**

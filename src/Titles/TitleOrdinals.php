@@ -7,9 +7,10 @@ namespace UAMSWeb\Aether\Seo\Titles;
 use Illuminate\Support\Collection;
 use Statamic\Entries\Collection as StatamicCollection;
 use Statamic\Entries\Entry;
-use Statamic\Facades\Entry as EntryFacade;
+use Statamic\Query\Builder;
 use Statamic\Sites\Site;
-use Statamic\Stache\Query\EntryQueryBuilder;
+use UAMSWeb\Aether\Seo\Entries\EntryQuery;
+use UAMSWeb\Aether\Seo\Entries\UnreadableEntries;
 
 /**
  * Keeps composed document titles unique within a collection and site by adding
@@ -61,11 +62,11 @@ class TitleOrdinals
     }
 
     /**
-     * The other entries in the entry's collection and site whose stored title is
-     * exactly the given one.
+     * The other entries in the entry's collection and site whose stored title,
+     * trimmed, is exactly the given one.
      *
      * @param  Entry  $entry  The entry to compare against, which is left out.
-     * @param  string  $title  The exact stored title.
+     * @param  string  $title  The trimmed stored title.
      * @return Collection<int, Entry> The matching peers.
      */
     public function entriesWithExactTitle(Entry $entry, string $title): Collection
@@ -76,14 +77,28 @@ class TitleOrdinals
             return new Collection;
         }
 
-        // Query by collection and title, so the Stache title index narrows the set
-        $query = EntryFacade::query();
-        if (! $query instanceof EntryQueryBuilder) {
+        // A builder this add-on cannot call finds no peers, so the entry keeps its plain title
+        try {
+            $query = EntryQuery::make();
+        } catch (UnreadableEntries) {
             return new Collection;
         }
 
+        // Query by collection and title, so the driver narrows the set before any peer title is composed
         $query->where('collection', $collection->handle());
-        $query->where('title', $title);
+        // On the Stache, the `like` clause below or no title clause finds the same peers once
+        // the filter compares the titles exactly; the anchored clause only loads fewer entries.
+        // @pest-mutate-ignore: InstanceOfToFalse
+        if ($query instanceof Builder) {
+            // The Stache title index narrows to the exact title: the clause allows the
+            // whitespace a stored title may carry around it and ignores case, so the
+            // filter below compares the trimmed titles exactly. Without it the filter
+            // finds the same peers from every entry in the collection, only slower.
+            // @pest-mutate-ignore: RemoveMethodCall
+            $query->where('title', 'regexp', sprintf('^\\s*%s\\s*$', preg_quote($title, '/')));
+        } else {
+            $query->where('title', 'like', self::likePattern($title));
+        }
 
         $candidates = $query->get();
 
@@ -91,12 +106,36 @@ class TitleOrdinals
         $siteHandle = self::siteHandle($entry);
         $entryId = $entry->id();
 
+        // The instanceof is a narrowing guard for static analysis: an entry query returns only entries.
+        // @pest-mutate-ignore: InstanceOfToTrue
         return new Collection(is_iterable($candidates) ? iterator_to_array($candidates) : [])
             ->filter(static fn (mixed $other): bool => $other instanceof Entry
                 && $other->id() !== $entryId
                 && self::siteHandle($other) === $siteHandle
-                && $other->get('title') === $title)
+                && self::stringValue($other->get('title')) === $title)
             ->values();
+    }
+
+    /**
+     * A `like` pattern a database matches against every stored title that, trimmed,
+     * is the given one.
+     *
+     * It may match more, which the exact comparison after the query drops, but never
+     * fewer. The `%` at each end allows surrounding whitespace. A database lowercases
+     * both sides, and some fold only ASCII letters, so each run of other characters
+     * becomes `%`. A `%` or `_` in the title only widens the match, and a backslash
+     * becomes the one-character wildcard, since MySQL and PostgreSQL read it as the
+     * escape character.
+     *
+     * @param  string  $title  The trimmed stored title.
+     * @return string The pattern.
+     */
+    private static function likePattern(string $title): string
+    {
+        // Widen what case folding or escaping could change, then allow surrounding whitespace
+        $ascii = preg_replace('/[^\x00-\x7F]+/u', '%', str_replace('\\', '_', $title));
+
+        return '%'.$ascii.'%';
     }
 
     /**
@@ -110,8 +149,12 @@ class TitleOrdinals
         // Read the handle from the entry's site object
         $site = $entry->site();
 
+        // A narrowing guard for static analysis: an entry always resolves a site.
+        // @pest-mutate-ignore: InstanceOfToTrue
         $handle = $site instanceof Site ? $site->handle() : null;
 
+        // A narrowing guard for static analysis: a site handle is always a string.
+        // @pest-mutate-ignore: EmptyStringToNotEmpty
         return is_string($handle) ? $handle : '';
     }
 
@@ -123,6 +166,9 @@ class TitleOrdinals
      */
     private static function stringValue(mixed $value): string
     {
+        // A title that is not scalar reads as empty; any other text in its place matches no
+        // peer, since no stored title equals it, so the entry still keeps its plain title.
+        // @pest-mutate-ignore: EmptyStringToNotEmpty
         return is_scalar($value) ? trim((string) $value) : '';
     }
 }
