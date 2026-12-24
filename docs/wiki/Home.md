@@ -1,17 +1,14 @@
-Replace this paragraph with what the add-on does and who it is for.
-
-This wiki holds the documentation: a walkthrough, task guides by role, the reference, and troubleshooting. The [README](https://github.com/UAMS-Web/aether-seo#readme) keeps an overview, the requirements and installation.
-
-The pages in this folder are skeletons, one per page shape the `github-wiki` skill describes. Copy each, fill it in, rename it for its subject, and keep Home, the sidebar and the footer listing the same pages under the same labels.
+This wiki documents Aether SEO, the Statamic add-on that writes the SEO tags into the head of an Aether site: the document title, the meta description, the Open Graph and Twitter card tags and the canonical URL. It also serves the SEO fieldsets an entry blueprint imports. The [README](https://github.com/UAMS-Web/aether-seo#readme) keeps an overview, the requirements and installation.
 
 ## Getting started
 
 - [Installation (README)](https://github.com/UAMS-Web/aether-seo#installation): add the package to a Statamic install.
-- [Walkthrough](Walkthrough.md): a first use of the add-on, from nothing to a visible result.
+- [Adding the SEO tags to a layout](Adding-the-SEO-tags-to-a-layout.md): put the title, meta, social and canonical tags in a layout's head.
 
 ## Guides
 
-- [Task guide](Task-guide.md): one task, the steps, and the reference it used.
+- [Registering a document title formula](Registering-a-document-title-formula.md): give one collection's entries a composed `<title>`, kept unique.
+- [Adding a canonical URL source](Adding-a-canonical-URL-source.md): point some entries' canonical URL somewhere else from another add-on.
 
 ## Troubleshooting
 
@@ -19,7 +16,8 @@ The pages in this folder are skeletons, one per page shape the `github-wiki` ski
 
 ## Reference
 
-- [Reference](Reference.md): every setting, tag, command or permission of one area.
+- [Configuration](Configuration.md): every key in `config/aether-seo.php`.
+- [Tags, partials and fieldsets](Tags-partials-and-fieldsets.md): what a template and a blueprint can use.
 
 ## Project
 
