@@ -17,6 +17,24 @@ use Statamic\Providers\AddonServiceProvider;
 class ServiceProvider extends AddonServiceProvider
 {
     /**
+     * The namespace the add-on's views load under, so a template reads one as
+     * `aether-seo::<view>`. Statamic registers it only while `resources/views`
+     * exists.
+     *
+     * @var string
+     */
+    protected $viewNamespace = 'aether-seo';
+
+    /**
+     * The namespace the add-on's fieldsets load under, so a blueprint imports one
+     * as `aether-seo::<fieldset>`. Statamic registers it only while
+     * `resources/fieldsets` exists.
+     *
+     * @var string
+     */
+    protected $fieldsetNamespace = 'aether-seo';
+
+    /**
      * The Vite build of the Control Panel assets. `input` and `publicDirectory`
      * must match `vite.config.js`; the built files are committed under
      * `resources/dist`.
