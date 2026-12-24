@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Statamic\Facades\Fieldset;
 use Statamic\Fields\Field;
+use UAMSWeb\Aether\Seo\Sitemaps\SitemapamicDefaults;
+use UAMSWeb\Aether\Seo\Sitemaps\SitemapInclusion;
 
 /**
  * The SEO entry fieldsets the add-on serves keep the handles stored entries and
@@ -94,4 +96,18 @@ it('resolves the robots fields from the shared uamsweb_common fields', function 
         ->and($fields['robots_index_meta']->display())->toBe('Do not display this page in search engine results (noindex)')
         ->and($fields['robots_canonical_meta']->config())->toHaveKey('placeholder', 'e.g., https://uams.edu/')
         ->and($fields['robots_canonical_meta']->display())->toBe('Canonical URL');
+});
+
+it('stores no field under the handle the sitemap inclusion computed uses, in any fieldset', function (): void {
+    // Every fieldset the add-on ships, by file, so a new one is covered too
+    $files = glob(dirname(__DIR__, 2).'/resources/fieldsets/*.yaml') ?: [];
+    $handles = [];
+    foreach ($files as $file) {
+        $handles = [...$handles, ...array_keys(seoFieldsetFields(basename($file, '.yaml')))];
+    }
+
+    // A stored value under the mapped handle would shadow the computed gate
+    expect($files)->toHaveCount(3)
+        ->and($handles)->toContain(SitemapInclusion::EDITOR_TOGGLE_HANDLE)
+        ->and($handles)->not->toContain(SitemapamicDefaults::INCLUDE_HANDLE);
 });

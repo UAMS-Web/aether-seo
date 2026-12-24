@@ -9,6 +9,7 @@
 
 - [Registering a document title formula](Registering-a-document-title-formula.md)
 - [Adding a canonical URL source](Adding-a-canonical-URL-source.md)
+- [Registering a sitemap inclusion rule](Registering-a-sitemap-inclusion-rule.md)
 
 **Troubleshooting**
 

@@ -189,6 +189,21 @@ return [
             'post_tags',
         ],
 
+        // The gate each collection's `meta_include_in_xml_sitemap` computed
+        // applies, by collection handle. `status` excludes an Editors Only or
+        // password-protected entry whatever its `include_in_xml_sitemap` toggle
+        // says, and otherwise an entry whose toggle is off. `route` lists only an
+        // entry the Stache `uri` index resolves, for collections with no status
+        // fields. A rule a package registers on `SitemapInclusionRules` replaces
+        // the gate here, which is how `people` and `knowledge_bases` get theirs.
+        'inclusion' => [
+            'pages' => 'status',
+            'posts' => 'status',
+            'clinical_expertise' => 'status',
+            'post_categories' => 'route',
+            'post_tags' => 'route',
+        ],
+
     ],
 
     /*

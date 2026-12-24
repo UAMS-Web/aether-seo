@@ -166,7 +166,7 @@ it('documents the sitemap index, the Sitemapamic settings and the sitemap config
     // Expect each default collection named, and a row for each sitemap key
     $config = require dirname(__DIR__, 2).'/config/aether-seo.php';
     $sitemap = is_array($config) && is_array($config['sitemap'] ?? null) ? $config['sitemap'] : [];
-    expect($sitemap)->toHaveCount(2);
+    expect($sitemap)->toHaveCount(3);
     $collections = is_array($sitemap['collections'] ?? null) ? $sitemap['collections'] : [];
     expect($collections)->toHaveCount(7);
     foreach ($collections as $handle) {
@@ -176,6 +176,15 @@ it('documents the sitemap index, the Sitemapamic settings and the sitemap config
     foreach (array_keys($sitemap) as $key) {
         expect(readmeText())->toContain('| `sitemap.'.$key.'` |');
     }
+});
+
+it('documents the sitemap inclusion gates and the rule registry', function (): void {
+    // Expect both modes, the shadowing warning and a registration example
+    expect(readmeText())->toContain('### Which entries a sitemap lists')
+        ->and(readmeText())->toContain('- `status`: an Editors Only or password-protected entry is left out')
+        ->and(readmeText())->toContain('- `route`: for a collection with no status fields')
+        ->and(readmeText())->toContain('a stored `meta_include_in_xml_sitemap` would bypass the gate')
+        ->and(readmeText())->toContain('app(SitemapInclusionRules::class)->register(');
 });
 
 it('documents the audit command, its exit statuses, every finding type and every config key', function (): void {

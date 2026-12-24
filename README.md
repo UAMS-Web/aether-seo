@@ -143,6 +143,27 @@ A host that publishes its own `config/sitemapamic.php` keeps every key the file 
 | --- | --- | --- |
 | `sitemap.index_route` | `true` | Whether the add-on registers `/sitemaps.xml`. |
 | `sitemap.collections` | the UAMS list above | The collections Sitemapamic lists. |
+| `sitemap.inclusion` | `status` for `pages`, `posts`, `clinical_expertise`; `route` for `post_categories`, `post_tags` | The gate each collection's `meta_include_in_xml_sitemap` computed applies. |
+
+### Which entries a sitemap lists
+
+Sitemapamic leaves out unpublished and redirecting entries, but it never reads the `editors_only` and `password_protected` fields. The add-on registers the `meta_include_in_xml_sitemap` computed for each collection in `sitemap.inclusion`, with one of two gates:
+
+- `status`: an Editors Only or password-protected entry is left out whatever its `include_in_xml_sitemap` toggle says. Otherwise an entry whose toggle is off is left out, and one whose toggle is on or unset is listed. The values are read with `value()`, so a localization is gated by its origin's values.
+- `route`: for a collection with no status fields, only an entry the Stache `uri` index resolves is listed, which is what the router serves.
+
+The editor toggle is stored under `include_in_xml_sitemap`, never under the mapped handle: Sitemapamic reads a stored value before the computed, so a stored `meta_include_in_xml_sitemap` would bypass the gate.
+
+A package gives a collection its own rule by registering it on `UAMSWeb\Aether\Seo\Sitemaps\SitemapInclusionRules`, from its service provider. The rule replaces the configured gate for that collection, and can call `SitemapInclusion::shouldInclude()` to keep the status checks:
+
+```php
+use Statamic\Entries\Entry;
+use UAMSWeb\Aether\Seo\Sitemaps\SitemapInclusion;
+use UAMSWeb\Aether\Seo\Sitemaps\SitemapInclusionRules;
+
+app(SitemapInclusionRules::class)->register('people', static fn (Entry $entry, mixed $stored): bool => $entry->get('profile_page_query') !== false
+    && SitemapInclusion::shouldInclude($entry->value('editors_only'), $entry->value('password_protected'), $entry->value(SitemapInclusion::EDITOR_TOGGLE_HANDLE)));
+```
 
 ## Metadata audit
 
