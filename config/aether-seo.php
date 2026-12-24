@@ -195,7 +195,9 @@ return [
         // says, and otherwise an entry whose toggle is off. `route` lists only an
         // entry the Stache `uri` index resolves, for collections with no status
         // fields. A rule a package registers on `SitemapInclusionRules` replaces
-        // the gate here, which is how `people` and `knowledge_bases` get theirs.
+        // the gate here; that is how the owner of a collection such as `people`
+        // or `knowledge_bases` supplies its own. An unknown mode, or a value that
+        // is not a map of handles to modes, registers no gate and logs a warning.
         'inclusion' => [
             'pages' => 'status',
             'posts' => 'status',

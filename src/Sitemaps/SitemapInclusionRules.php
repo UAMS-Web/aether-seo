@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Log;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Blink;
 use Statamic\Facades\Collection;
+use Statamic\Stache\Repositories\CollectionRepository;
 
 /**
  * The registry of per-collection sitemap inclusion rules.
@@ -88,11 +89,28 @@ class SitemapInclusionRules
      */
     private function configuredGates(): array
     {
-        // Read the configured mode for each collection
+        // Read the configured mode for each collection, naming a value of the wrong shape
         $modes = config('aether-seo.sitemap.inclusion');
+        if (! is_array($modes)) {
+            Log::warning('aether-seo: sitemap.inclusion is not a map of collection handles to modes; no gate registered.', [
+                'inclusion' => $modes,
+            ]);
+
+            return [];
+        }
+
         $gates = [];
-        foreach (is_array($modes) ? $modes : [] as $collection => $mode) {
-            if (! is_string($collection) || isset($this->rules[$collection])) {
+        foreach ($modes as $collection => $mode) {
+            if (! is_string($collection)) {
+                Log::warning('aether-seo: a sitemap.inclusion entry has no collection handle as its key; no gate registered for it.', [
+                    'key' => $collection,
+                    'mode' => $mode,
+                ]);
+
+                continue;
+            }
+
+            if (isset($this->rules[$collection])) {
                 continue;
             }
 
@@ -128,10 +146,8 @@ class SitemapInclusionRules
     {
         Collection::computed($collection, SitemapamicDefaults::INCLUDE_HANDLE, static fn (Entry $entry, mixed $stored): bool => $rule($entry, $stored));
 
-        // Drop the collection's cached callback list, which a lookup before now would have filled
-        $repository = Collection::getFacadeRoot();
-        if (is_object($repository)) {
-            Blink::forget($repository::class.'::getComputedCallbacks'.$collection);
-        }
+        // Drop the collection's cached callback list, which a lookup before now would have filled.
+        // The key names the class that uses the trait, never a subclass such as the Eloquent driver's.
+        Blink::forget(CollectionRepository::class.'::getComputedCallbacks'.$collection);
     }
 }

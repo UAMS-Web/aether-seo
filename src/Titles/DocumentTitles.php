@@ -9,6 +9,7 @@ use Illuminate\Container\Attributes\Singleton;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Blink;
 use Statamic\Facades\Collection;
+use Statamic\Stache\Repositories\CollectionRepository;
 
 /**
  * The registry of per-collection document title formulas.
@@ -87,10 +88,8 @@ class DocumentTitles
         // Pass the entry alone, dropping the stored value Statamic also passes
         Collection::computed($collection, 'document_title', static fn (Entry $entry): string => $title($entry));
 
-        // Drop the collection's cached callback list, which a lookup before now would have filled
-        $repository = Collection::getFacadeRoot();
-        if (is_object($repository)) {
-            Blink::forget($repository::class.'::getComputedCallbacks'.$collection);
-        }
+        // Drop the collection's cached callback list, which a lookup before now would have filled.
+        // The key names the class that uses the trait, never a subclass such as the Eloquent driver's.
+        Blink::forget(CollectionRepository::class.'::getComputedCallbacks'.$collection);
     }
 }

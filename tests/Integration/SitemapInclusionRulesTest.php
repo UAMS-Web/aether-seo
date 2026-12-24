@@ -3,9 +3,12 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Log;
+use Statamic\Contracts\Entries\CollectionRepository;
 use Statamic\Entries\Entry as StatamicEntry;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
+use Statamic\Structures\CollectionStructure;
+use Statamic\Structures\Tree;
 use UAMSWeb\Aether\Seo\Sitemaps\SitemapamicDefaults;
 use UAMSWeb\Aether\Seo\Sitemaps\SitemapInclusion;
 use UAMSWeb\Aether\Seo\Sitemaps\SitemapInclusionRules;
@@ -88,6 +91,37 @@ it('lists a route-gated entry only when the uri index resolves it', function ():
         ->and(sitemapInclusionValue(sitemapInclusionEntry('post_categories', 'category-without-route')))->toBeFalse();
 });
 
+it('leaves out a structured entry the uri index lacks, though uri() gives it one', function (): void {
+    // A structured, routed collection: an entry saved with no place in the tree has no indexed URI
+    $categories = Collection::findByHandle('post_categories');
+    if (! $categories instanceof Statamic\Entries\Collection) {
+        throw new RuntimeException('The collection was not found.');
+    }
+
+    $categories->routes('/category/{parent_uri}/{slug}');
+    $categories->structureContents(['max_depth' => 3]);
+    $categories->save();
+
+    app(SitemapInclusionRules::class)->apply();
+
+    $placed = sitemapInclusionEntry('post_categories', 'placed');
+    $structure = $categories->structure();
+    $tree = $structure instanceof CollectionStructure ? $structure->in('default') : null;
+    if (! $tree instanceof Tree) {
+        throw new RuntimeException('The tree was not found.');
+    }
+
+    $tree->tree([['entry' => 'placed']]);
+    $tree->save();
+
+    $orphan = sitemapInclusionEntry('post_categories', 'orphan');
+
+    // Expect the placed entry listed, and the orphan left out although uri() would list it
+    expect(sitemapInclusionValue($placed))->toBeTrue()
+        ->and($orphan->uri())->toBe('/category/orphan')
+        ->and(sitemapInclusionValue($orphan))->toBeFalse();
+});
+
 it('ignores the status fields on a route-gated collection', function (): void {
     app(SitemapInclusionRules::class)->apply();
 
@@ -129,6 +163,41 @@ it('registers a rule for a collection the config does not name', function (): vo
         ->and(sitemapInclusionValue(sitemapInclusionEntry('people', 'no-profile', ['profile' => false])))->toBeFalse();
 });
 
+it('applies a rule registered before the registry is applied, and only then', function (): void {
+    // A fresh registry that has not applied yet, with a rule for a collection the config does not name
+    $rules = new SitemapInclusionRules;
+    $rules->register('people', static fn (StatamicEntry $entry, mixed $stored): bool => false);
+
+    expect(sitemapInclusionValue(sitemapInclusionEntry('people', 'before-apply')))->toBeNull();
+
+    // Apply, as the provider does once the application has booted
+    $rules->apply();
+
+    expect(sitemapInclusionValue(sitemapInclusionEntry('people', 'after-apply')))->toBeFalse();
+});
+
+it('keeps one registry for the application, so a provider and the add-on share it', function (): void {
+    // Register through one resolution and read back through another
+    app(SitemapInclusionRules::class)->register('people', static fn (StatamicEntry $entry, mixed $stored): bool => true);
+
+    expect(app(SitemapInclusionRules::class)->all())->toHaveKey('people');
+});
+
+it('drops the cached callbacks under a Collection repository subclass', function (): void {
+    // Swap in a subclass of the Stache repository, as the Eloquent driver does
+    app()->singleton(CollectionRepository::class, static fn (): Statamic\Stache\Repositories\CollectionRepository => new class(app('stache')) extends Statamic\Stache\Repositories\CollectionRepository {});
+    Collection::clearResolvedInstance(CollectionRepository::class);
+
+    // Fill the cache, then register a rule that lists everything
+    $rules = app(SitemapInclusionRules::class);
+    $rules->apply();
+
+    expect(sitemapInclusionValue(sitemapInclusionEntry('pages', 'subclass-early', ['editors_only' => true])))->toBeFalse();
+    $rules->register('pages', static fn (StatamicEntry $entry, mixed $stored): bool => true);
+
+    expect(sitemapInclusionValue(sitemapInclusionEntry('pages', 'subclass-late', ['editors_only' => true])))->toBeTrue();
+});
+
 it('applies a rule registered after the registry has been applied', function (): void {
     // Look the collection's computed callbacks up once, which caches them, then register
     $rules = app(SitemapInclusionRules::class);
@@ -163,16 +232,26 @@ it('names an unknown mode in a warning and registers no gate for it', function (
         ->and(sitemapInclusionValue(sitemapInclusionEntry('posts', 'known-mode', ['editors_only' => true])))->toBeFalse();
 });
 
-it('registers no gate when the inclusion config is not a list of modes', function (mixed $inclusion): void {
-    config(['aether-seo.sitemap.inclusion' => $inclusion]);
+it('registers no gate for an empty inclusion map, and logs nothing', function (): void {
+    Log::shouldReceive('warning')->never();
+    config(['aether-seo.sitemap.inclusion' => []]);
     app(SitemapInclusionRules::class)->apply();
 
     // `people` has no gate from the boot-time defaults, so any gate here came from this config
     expect(sitemapInclusionValue(sitemapInclusionEntry('people', 'no-config', ['editors_only' => true])))->toBeNull();
+});
+
+it('names an inclusion value that is not a map in a warning', function (mixed $inclusion, string $message): void {
+    Log::shouldReceive('warning')->once()->withArgs(
+        static fn (string $logged): bool => str_contains($logged, $message),
+    );
+    config(['aether-seo.sitemap.inclusion' => $inclusion]);
+    app(SitemapInclusionRules::class)->apply();
+
+    expect(sitemapInclusionValue(sitemapInclusionEntry('people', 'bad-config', ['editors_only' => true])))->toBeNull();
 })->with([
-    'empty' => [[]],
-    'not an array' => ['status'],
-    'a list without handles' => [['status']],
+    'a string' => ['status', 'is not a map of collection handles to modes'],
+    'a list of handles' => [['people'], 'has no collection handle as its key'],
 ]);
 
 it('applies the configured gates when the application boots', function (): void {

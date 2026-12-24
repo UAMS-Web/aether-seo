@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Statamic\Contracts\Entries\CollectionRepository;
 use Statamic\Entries\Entry as StatamicEntry;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Collection;
@@ -160,4 +161,16 @@ it('compares only within the collection, and leaves an untitled entry alone', fu
     expect($person->value('document_title'))->toBe('About | UAMS Health')
         ->and($untitled->value('document_title'))->toBe('Surgery | UAMS Health')
         ->and(app(TitleOrdinals::class)->entriesWithExactTitle($person, 'About'))->toHaveCount(0);
+});
+
+it('drops the cached callbacks under a Collection repository subclass', function (): void {
+    // Swap in a subclass of the Stache repository, as the Eloquent driver does
+    app()->singleton(CollectionRepository::class, static fn (): Statamic\Stache\Repositories\CollectionRepository => new class(app('stache')) extends Statamic\Stache\Repositories\CollectionRepository {});
+    Collection::clearResolvedInstance(CollectionRepository::class);
+
+    // Fill the cache with no formula for `pages`, then register one
+    expect(Collection::getComputedCallbacks('pages')->has('document_title'))->toBeFalse();
+    app(DocumentTitles::class)->register('pages', static fn (StatamicEntry $entry): string => 'Late title');
+
+    expect(documentTitlesEntry('pages', 'g-late', ['title' => 'About'])->value('document_title'))->toBe('Late title');
 });
