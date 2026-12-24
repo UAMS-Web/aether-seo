@@ -387,3 +387,52 @@ it('changes no entry and makes no request', function (): void {
         ->and($snapshot())->toBe($before)
         ->and($saves)->toBe(0);
 });
+
+it('prints the summary, then the findings, exactly, in each format', function (string $format): void {
+    // Save one page whose description is too short and carries a character outside ASCII
+    auditEntry('pages', 'cafe', ['title' => 'The café page title', 'excerpt' => 'Café hours']);
+
+    // Run the audit in the format
+    [$status, $output] = auditRun(['--collection' => ['pages'], '--format' => $format]);
+
+    // Expect the whole output, character for character
+    $fixture = __DIR__.'/../Fixtures/AuditOutput/'.$format.'.txt';
+    expect($status)->toBe(1)
+        ->and(str_replace("\r\n", "\n", $output))->toBe(str_replace("\r\n", "\n", (string) file_get_contents($fixture)));
+})->with(['table', 'json', 'csv']);
+
+it('reads each chosen collection and site once, in the order first named', function (): void {
+    // Add a second site, and save a page in each
+    config(['statamic.system.multisite' => true]);
+    Site::setSites([
+        'default' => ['name' => 'Main', 'url' => '/', 'locale' => 'en_US'],
+        'second' => ['name' => 'Second', 'url' => '/second/', 'locale' => 'en_US'],
+    ]);
+    auditEntry('pages', 'page', ['title' => 'A page that is fine', 'excerpt' => auditDescription('a page')]);
+
+    // Run the audit naming a collection and a site twice, with another between
+    [, $output] = auditRun([
+        '--collection' => ['pages', 'pages', 'news'],
+        '--site' => ['default', 'default', 'second'],
+        '--format' => 'json',
+    ]);
+
+    // Expect each named once, as lists
+    $report = auditJson($output);
+    expect($report['collections'])->toBe(['pages', 'news'])
+        ->and($report['sites'])->toBe(['default', 'second'])
+        ->and($output)->toContain("\"collections\": [\n        \"pages\",\n        \"news\"\n    ],")
+        ->and($output)->toContain("\"sites\": [\n        \"default\",\n        \"second\"\n    ],");
+});
+
+it('reads the configured collections, trimmed, and skips any that is not a handle', function (): void {
+    // Configure a padded handle, blank strings and a number
+    config(['aether-seo.audit.collections' => [' news ', '', '   ', 5]]);
+
+    // Run the audit
+    [$status, $output] = auditRun(['--format' => 'json']);
+
+    // Expect only the trimmed handle
+    expect($status)->toBe(0)
+        ->and(auditJson($output)['collections'])->toBe(['news']);
+});

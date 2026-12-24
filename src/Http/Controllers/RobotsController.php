@@ -65,10 +65,14 @@ final class RobotsController
      */
     private static function sitemapIndexUrl(): string
     {
-        // Build it from the default site's absolute URL
+        // Build it from the default site's absolute URL, which Statamic gives without a trailing slash
         $site = Site::default();
+        // A narrowing guard for static analysis: the default site is always a site.
+        // @pest-mutate-ignore: InstanceOfToTrue
         $url = $site instanceof StatamicSite ? $site->absoluteUrl() : null;
 
-        return rtrim(is_string($url) ? $url : '', '/').'/sitemaps.xml';
+        // A narrowing guard for static analysis: a site's absolute URL is always a string.
+        // @pest-mutate-ignore: EmptyStringToNotEmpty
+        return (is_string($url) ? $url : '').'/sitemaps.xml';
     }
 }

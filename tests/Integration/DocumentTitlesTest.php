@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 use Statamic\Contracts\Entries\CollectionRepository;
+use Statamic\Entries\Collection as StatamicCollection;
 use Statamic\Entries\Entry as StatamicEntry;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
+use Statamic\Facades\Site;
 use UAMSWeb\Aether\Seo\Titles\DocumentTitles;
 use UAMSWeb\Aether\Seo\Titles\TitleOrdinals;
 
@@ -173,4 +175,76 @@ it('drops the cached callbacks under a Collection repository subclass', function
     app(DocumentTitles::class)->register('pages', static fn (StatamicEntry $entry): string => 'Late title');
 
     expect(documentTitlesEntry('pages', 'g-late', ['title' => 'About'])->value('document_title'))->toBe('Late title');
+});
+
+it('gives no ordinal to entries whose stored title is empty, even when their composed titles collide', function (): void {
+    // Two untitled entries composing the same title
+    documentTitlesRegister();
+    $a = documentTitlesEntry('people', 'id-a', ['title' => '', 'group' => 'Surgery']);
+    $b = documentTitlesEntry('people', 'id-b', ['title' => '', 'group' => 'Surgery']);
+
+    // Expect both plain
+    expect($a->value('document_title'))->toBe('Surgery | UAMS Health')
+        ->and($b->value('document_title'))->toBe('Surgery | UAMS Health');
+});
+
+it('finds no peers for an entry outside a collection', function (): void {
+    // An entry that belongs to no collection
+    $entry = Entry::make();
+    if (! $entry instanceof StatamicEntry) {
+        throw new RuntimeException('The entry was not made.');
+    }
+
+    $entry->data(['title' => 'About']);
+    documentTitlesEntry('people', 'id-a', ['title' => 'About']);
+
+    // Expect no peers
+    expect(app(TitleOrdinals::class)->entriesWithExactTitle($entry, 'About'))->toHaveCount(0);
+});
+
+it('compares only within the site', function (): void {
+    // Let people publish in two sites, and save the same title in each
+    config(['statamic.system.multisite' => true]);
+    Site::setSites([
+        'default' => ['name' => 'Main', 'url' => '/', 'locale' => 'en_US'],
+        'second' => ['name' => 'Second', 'url' => '/second/', 'locale' => 'en_US'],
+    ]);
+    $people = Collection::findByHandle('people');
+    if (! $people instanceof StatamicCollection) {
+        throw new RuntimeException('The people collection is missing.');
+    }
+
+    $people->sites(['default', 'second']);
+    $people->save();
+
+    $a = documentTitlesEntry('people', 'id-a', ['title' => 'Jane Doe']);
+    $b = documentTitlesEntry('people', 'id-b', ['title' => 'Jane Doe']);
+    $b->locale('second');
+    $b->save();
+
+    $c = documentTitlesEntry('people', 'id-c', ['title' => 'Jane Doe']);
+
+    // Expect only the same-site entry as a peer
+    $ordinals = app(TitleOrdinals::class);
+    expect($ordinals->unique($b, 'Jane Doe', static fn (): string => 'Jane Doe'))->toBe('Jane Doe')
+        ->and($ordinals->unique($c, 'Jane Doe', static fn (): string => 'Jane Doe'))->toBe('Jane Doe (2)')
+        ->and($ordinals->entriesWithExactTitle($a, 'Jane Doe')->map(static fn (StatamicEntry $peer): mixed => $peer->id())->all())->toBe(['id-c']);
+});
+
+it('matches peers on the stored title with its surrounding spaces trimmed', function (): void {
+    // One entry with the plain title, and one with the same title padded
+    $plain = documentTitlesEntry('people', 'id-a', ['title' => 'Jane Doe']);
+    $padded = documentTitlesEntry('people', 'id-b', ['title' => '  Jane Doe  ']);
+
+    // Expect the padded entry to collide with the plain one
+    expect(app(TitleOrdinals::class)->unique($padded, 'Jane Doe', static fn (): string => 'Jane Doe'))->toBe('Jane Doe (2)')
+        ->and($plain->id())->toBe('id-a');
+});
+
+it('reads a stored title that is a number as its text', function (): void {
+    // An entry whose stored title is an integer
+    $entry = documentTitlesEntry('people', 'id-a', ['title' => 2024]);
+
+    // Expect the composed title back, with no ordinal
+    expect(app(TitleOrdinals::class)->unique($entry, 'Class of 2024', static fn (): string => 'Class of 2024'))->toBe('Class of 2024');
 });

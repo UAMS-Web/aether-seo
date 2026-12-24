@@ -78,19 +78,27 @@ class TitleOrdinals
 
         // Query by collection and title, so the Stache title index narrows the set
         $query = EntryFacade::query();
+        // A narrowing guard for static analysis: the facade hands back no other builder here.
+        // @pest-mutate-ignore: InstanceOfToTrue,RemoveEarlyReturn
         if (! $query instanceof EntryQueryBuilder) {
             return new Collection;
         }
 
         $query->where('collection', $collection->handle());
-        $query->where('title', $title);
 
-        $candidates = $query->get();
+        // The title clause only lets the Stache title index narrow the set: the query compares
+        // titles ignoring case, so the filter below still compares them exactly.
+        $narrowed = $query->where('title', $title);
+        // A narrowing guard for static analysis: `where()` hands back the same builder.
+        // @pest-mutate-ignore: InstanceOfToTrue
+        $candidates = $narrowed instanceof EntryQueryBuilder ? $narrowed->get() : [];
 
         // Keep entries in the same site with the same title, other than the entry itself
         $siteHandle = self::siteHandle($entry);
         $entryId = $entry->id();
 
+        // The instanceof is a narrowing guard for static analysis: an entry query returns only entries.
+        // @pest-mutate-ignore: InstanceOfToTrue
         return new Collection(is_iterable($candidates) ? iterator_to_array($candidates) : [])
             ->filter(static fn (mixed $other): bool => $other instanceof Entry
                 && $other->id() !== $entryId
@@ -110,8 +118,12 @@ class TitleOrdinals
         // Read the handle from the entry's site object
         $site = $entry->site();
 
+        // A narrowing guard for static analysis: an entry always resolves a site.
+        // @pest-mutate-ignore: InstanceOfToTrue
         $handle = $site instanceof Site ? $site->handle() : null;
 
+        // A narrowing guard for static analysis: a site handle is always a string.
+        // @pest-mutate-ignore: EmptyStringToNotEmpty
         return is_string($handle) ? $handle : '';
     }
 
@@ -123,6 +135,9 @@ class TitleOrdinals
      */
     private static function stringValue(mixed $value): string
     {
+        // A title that is not scalar reads as empty; any other text in its place matches no
+        // peer, since no stored title equals it, so the entry still keeps its plain title.
+        // @pest-mutate-ignore: EmptyStringToNotEmpty
         return is_scalar($value) ? trim((string) $value) : '';
     }
 }

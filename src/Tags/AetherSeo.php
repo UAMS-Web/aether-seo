@@ -181,6 +181,9 @@ class AetherSeo extends Tags
             default => null,
         };
 
+        // A handle that is not a string reads as no collection; any other text in its place
+        // names no configured collection either, so the tag still finds no keyword source.
+        // @pest-mutate-ignore: EmptyStringToNotEmpty
         return is_string($handle) ? $handle : '';
     }
 }

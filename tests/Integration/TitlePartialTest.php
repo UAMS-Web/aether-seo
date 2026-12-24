@@ -199,3 +199,49 @@ it('renders a real entry through its augmented context', function (): void {
     $context = $entry->toAugmentedArray();
     expect(titleRender(is_array($context) ? $context : []))->toBe('<title>About &amp; Contact</title>');
 });
+
+/**
+ * The title tag, given a context and no parameters.
+ *
+ * @param  array<string, mixed>  $context  The page context.
+ * @return AetherTitle The tag, ready to call.
+ */
+function titleTag(array $context): AetherTitle
+{
+    // Build the tag with the context and no parameters
+    $tag = new AetherTitle;
+    $tag->setContext($context);
+    $tag->setParameters([]);
+
+    return $tag;
+}
+
+it('skips a computed title that is an empty list, and reads a number as its text', function (): void {
+    // Expect the stored title after an empty computed one, and a number written out
+    expect(titleTag(['document_title' => [], 'title' => 'Stored title', 'site' => ['name' => 'UAMS']])->index())->toBe('Stored title')
+        ->and(titleTag(['title' => 2024, 'site' => ['name' => 'UAMS']])->index())->toBe('2024');
+});
+
+it('falls back to an empty site name when the context names none', function (): void {
+    // Expect an empty title for a page with no title in a site whose name is not text
+    expect(titleTag(['site' => ['name' => null]])->index())->toBe('')
+        ->and(titleTag(['site' => ['name' => 2024]])->index())->toBe('2024');
+});
+
+it('writes the term title alone when the taxonomy has no phrase, and no text for a title that is not text', function (): void {
+    // Expect the bare term title, a number written out, and nothing for a list
+    expect(titleTag(['taxonomy' => 'no_phrase', 'title' => 'Grants'])->termHeading())->toBe('Grants')
+        ->and(titleTag(['taxonomy' => 'no_phrase', 'title' => 2024])->termHeading())->toBe('2024')
+        ->and(titleTag(['taxonomy' => 'no_phrase', 'title' => ['Grants']])->termHeading())->toBe('');
+});
+
+it('renders the add-on heading when the configured heading view is empty or not a name', function (mixed $partial): void {
+    // Configure the heading view
+    config(['aether-seo.titles.heading_partial' => $partial, 'aether-seo.titles.separator' => null]);
+
+    // Expect the add-on's own heading
+    expect(titleTag(['taxonomy' => 'post_tags', 'title' => 'Grants', 'site' => ['name' => 'UAMS']])->index())->toBe('Posts Tagged with Grants');
+})->with([
+    'empty' => [''],
+    'a number' => [5],
+]);

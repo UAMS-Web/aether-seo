@@ -229,3 +229,32 @@ it('registers no route when the config turns it off', function (): void {
     expect(Route::getRoutes()->getByName('aether-seo.robots'))->toBeNull()
         ->and(robotsGetUris())->not->toContain('robots.txt');
 });
+
+it('builds the sitemap URL with one slash on a site whose URL is the root', function (): void {
+    // Give the default site the root as its URL
+    Site::setSites(['default' => ['name' => 'Main', 'url' => '/', 'locale' => 'en_US']]);
+
+    // Request the route
+    $response = get('/robots.txt');
+
+    // Expect one slash before the file name
+    expect($response->getContent())->toBe('Sitemap: '.url('/').'/sitemaps.xml'."\n")
+        ->and($response->getContent())->not->toContain('//sitemaps.xml');
+});
+
+it('includes the Sitemap line when the config leaves the setting out', function (): void {
+    // Drop the setting from the config
+    $robots = config('aether-seo.robots');
+    if (! is_array($robots) || ! array_key_exists('txt_sitemap', $robots)) {
+        throw new RuntimeException('The robots config has no txt_sitemap setting to drop.');
+    }
+
+    unset($robots['txt_sitemap']);
+    config(['aether-seo.robots' => $robots]);
+
+    // Request the route
+    $response = get('/robots.txt');
+
+    // Expect the Sitemap line
+    expect($response->getContent())->toStartWith('Sitemap: ');
+});

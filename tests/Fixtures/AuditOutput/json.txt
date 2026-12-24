@@ -1,0 +1,31 @@
+{
+    "scanned": 1,
+    "collections": [
+        "pages"
+    ],
+    "sites": [],
+    "counts": {
+        "missing_description": 0,
+        "placeholder_description": 0,
+        "duplicate_description": 0,
+        "description_too_short": 1,
+        "description_too_long": 0,
+        "missing_title": 0,
+        "placeholder_title": 0,
+        "duplicate_title": 0,
+        "title_too_short": 0,
+        "title_too_long": 0,
+        "noindex": 0
+    },
+    "findings": [
+        {
+            "type": "description_too_short",
+            "site": "default",
+            "collection": "pages",
+            "id": "cafe",
+            "url": "/cafe",
+            "value": "Café hours",
+            "detail": "10 characters, under 50"
+        }
+    ]
+}
