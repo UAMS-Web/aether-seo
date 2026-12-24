@@ -2,7 +2,7 @@
 
 A Statamic add-on for the SEO layer of Aether sites: the SEO fields on entries, the meta description, Open Graph and Twitter card tags, canonical URLs, per-entry meta robots, the document title registry, `robots.txt`, the cross-site sitemap index and a metadata audit command.
 
-The add-on is new. So far it registers its service provider, its configuration and its view and fieldset namespaces, serves the SEO entry fieldsets and renders the document title, the meta description, Open Graph and Twitter card tags and the canonical URL, and serves `robots.txt`; the rest of the SEO code moves into it from the UAMS site in the tickets listed in [the issue tracker](https://github.com/UAMS-Web/aether-seo/issues).
+The add-on is new. So far it registers its service provider, its configuration and its view and fieldset namespaces, serves the SEO entry fieldsets and renders the document title, the meta description, Open Graph and Twitter card tags and the canonical URL, serves `robots.txt` and audits the metadata entries ship; the rest of the SEO code moves into it from the UAMS site in the tickets listed in [the issue tracker](https://github.com/UAMS-Web/aether-seo/issues).
 
 ## What this add-on owns
 
@@ -125,6 +125,34 @@ The add-on serves `/robots.txt` for the whole domain as `text/plain; charset=utf
 | `robots.txt_sitemap` | `true` | Whether to append the `Sitemap:` line. |
 
 A host that defines its own `/robots.txt` route keeps it: the add-on registers its route among Statamic's web routes, which load after the host's route files, and skips it when a `GET` route for the path already exists. To move a host onto the add-on's route, delete the host's route and controller; the add-on reads the same `seo` global and `robots` field by default. The Control Panel blueprint for that global stays with the host.
+
+## Metadata audit
+
+`php artisan seo:audit` reports which pages ship a missing, placeholder, duplicated or badly sized description or title, and which are set to noindex. It reads the published entries with a URL from the content store and resolves each description and title through the same tags the head partials use, so it reports what a visitor's page carries. It saves nothing and makes no request, so it never crawls a running server.
+
+```bash
+php artisan seo:audit
+php artisan seo:audit --collection=pages --collection=news --site=default
+php artisan seo:audit --format=json > audit.json
+```
+
+The summary comes first: the number of entries scanned, the collections read, and a count for every finding type. Then come the findings, one row per entry and type:
+
+- `missing_description`, `placeholder_description`, `duplicate_description`, `description_too_short`, `description_too_long`;
+- `missing_title` (the page falls back to the site name), `placeholder_title`, `duplicate_title`, `title_too_short`, `title_too_long`;
+- `noindex`.
+
+Duplicates are compared within a site, ignoring case, markup and spacing, and every entry in a duplicate group is reported once. `--format=json` prints one object with the summary keys before `findings`; `--format=csv` prints the summary on standard error and the rows, with a header, on standard output.
+
+The command exits `0` with no findings, `1` with findings, and `2` when it could not run (an unknown `--collection`, `--site` or `--format`, or no collection to read), so a pipeline can tell a clean result from a failed one.
+
+| Key | Default | Effect |
+| --- | --- | --- |
+| `audit.collections` | `[]` | The collections to read; empty reads every collection with a route. `--collection` replaces it. |
+| `audit.placeholders` | `UAMS`, `Just another UAMSHealth site` | Descriptions and titles reported as placeholders, compared ignoring case, markup and spacing. |
+| `audit.description_length` | `min` 50, `max` 160 | Description length bounds in characters; `null` skips either. |
+| `audit.title_length` | `min` 10, `max` 70 | Title length bounds in characters; `null` skips either. |
+| `audit.noindex_field` | `robots_index_meta` | The toggle that marks a page noindex; `null` skips the check. |
 
 ## Requirements
 
