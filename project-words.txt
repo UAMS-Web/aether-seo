@@ -10,6 +10,9 @@
 # `phpcs` and `phpversion` are the tool and the PHP function the same ci-reusable.yml names (the phpcs job and
 # its inputs, the coverage steps), and `strtolower` is the PHP function inside the Pest mutator name
 # `UnwrapStrtolower` that the pcov-setup skill quotes (UAMS-Web/uams-claude-skills#839).
+# `fieldsets` is Statamic's own name for a reusable field group and the `resources/fieldsets` directory an add-on
+# registers, and `Sitemapamic` is the `mitydigital/sitemapamic` package aether-seo requires (american-english-prose,
+# first category: names that cannot be reworded).
 absint
 ABSPATH
 acfcdt
@@ -164,6 +167,7 @@ Fa'afafine
 facetwp
 fatals
 fieldset
+fieldsets
 fieldtype
 fieldtype's
 fieldtypes
@@ -519,6 +523,7 @@ sigalrm
 simplexml
 singleproduct
 siteid
+Sitemapamic
 sitemeta
 sitewide
 SKIPCI
