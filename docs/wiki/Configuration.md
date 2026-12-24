@@ -1,4 +1,4 @@
-`config/aether-seo.php` names the fields the head tags read, the wording of term-archive titles and where `robots.txt` comes from. Publish it with `php artisan vendor:publish --tag=aether-seo-config` to change a key. A key the published file leaves out keeps the add-on's default, so a file published by an earlier release still works.
+`config/aether-seo.php` names the fields the head tags read, the wording of term-archive titles, where `robots.txt` comes from and what the metadata audit reports. Publish it with `php artisan vendor:publish --tag=aether-seo-config` to change a key. A key the published file leaves out keeps the add-on's default, so a file published by an earlier release still works.
 
 ## `head`
 
@@ -40,6 +40,18 @@ Read by `{{ partial:aether-seo::title }}` on a taxonomy term page and on the col
 | `term_headings` | map of taxonomy handle to phrase | `post_categories`: "Posts in Category", `post_tags`: "Posts Tagged with" | The phrase before the term title. A taxonomy not listed gets the term title alone. |
 | `archive_collections` | map of collection handle to taxonomy handle | `post_categories` and `post_tags`, each to itself | Entries in these collections get the term-archive title, using the mapped taxonomy's phrase. |
 | `separator` | string or `null` | ` \| ` | Joins the heading to the site name. `null` leaves the site name off. |
+
+## `audit`
+
+Read by `php artisan seo:audit`. Since v0.2.0.
+
+| Key | Type | Default | Effect |
+| --- | --- | --- | --- |
+| `collections` | list of collection handles | `[]` | The collections the audit reads. Empty reads every collection with a route. `--collection` replaces it. |
+| `placeholders` | list of strings | `UAMS`, `Just another UAMSHealth site` | Descriptions and titles reported as `placeholder_description` or `placeholder_title`, compared ignoring case, markup and spacing. |
+| `description_length` | `min` and `max`, each an integer or `null` | 50 and 160 | A description outside these is `description_too_short` or `description_too_long`. `null` skips that bound. |
+| `title_length` | `min` and `max`, each an integer or `null` | 10 and 70 | The same for the title the partial renders, a composed title included. |
+| `noindex_field` | field handle or `null` | `robots_index_meta` | An entry with this toggle on is reported as `noindex`. `null` skips the check. |
 
 ## Example
 
