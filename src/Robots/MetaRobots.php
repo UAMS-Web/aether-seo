@@ -88,7 +88,8 @@ final class MetaRobots
         $site = Site::current();
         // A narrowing guard for static analysis: the current site is always a site.
         // @pest-mutate-ignore: InstanceOfToTrue
-        $variables = $set instanceof GlobalSetContract && $site instanceof StatamicSite ? $set->in($site->handle()) : null;
+        $handle = $site instanceof StatamicSite ? $site->handle() : null;
+        $variables = $set instanceof GlobalSetContract && is_string($handle) ? $set->in($handle) : null;
 
         return is_string($field) && $variables instanceof Variables && self::isOn($variables->value($field));
     }
