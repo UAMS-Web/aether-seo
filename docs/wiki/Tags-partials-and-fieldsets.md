@@ -43,11 +43,17 @@ It reads the published entries with a URL and reports each missing, placeholder,
 
 ## Fieldsets
 
-| Fieldset | Fields |
-| --- | --- |
-| `aether-seo::uamsweb_entry_seo_meta` | `canonical_from_origin` |
-| `aether-seo::uamsweb_entry_seo_robots` | `robots_index_meta`, `robots_follow_meta`, `robots_odp_meta`, `robots_imageindex_meta`, `robots_archive_meta`, `robots_snippet_meta`, `robots_canonical_meta` |
-| `aether-seo::uamsweb_entry_sitemap` | `include_in_xml_sitemap` |
+| Fieldset | Field | What it produces | Editor page |
+| --- | --- | --- | --- |
+| `aether-seo::uamsweb_entry_seo_meta` | `canonical_from_origin` | `<link rel="canonical">` pointing at the origin entry, on a localization | [Choosing the canonical URL for an entry](Choosing-the-canonical-URL-for-an-entry.md) |
+| `aether-seo::uamsweb_entry_seo_robots` | `robots_index_meta` | `noindex` in `<meta name="robots">` | [Setting robots directives on an entry](Setting-robots-directives-on-an-entry.md) |
+| | `robots_follow_meta` | `nofollow` in `<meta name="robots">` | the same |
+| | `robots_imageindex_meta` | `noimageindex` in `<meta name="robots">` | the same |
+| | `robots_archive_meta` | `noarchive` in `<meta name="robots">` | the same |
+| | `robots_snippet_meta` | `nosnippet` in `<meta name="robots">` | the same |
+| | `robots_odp_meta` | nothing: stored, never written | the same |
+| | `robots_canonical_meta` | `<link rel="canonical">` with that address, when it is absolute `http` or `https` | [Choosing the canonical URL for an entry](Choosing-the-canonical-URL-for-an-entry.md) |
+| `aether-seo::uamsweb_entry_sitemap` | `include_in_xml_sitemap` | the entry's `<url>` in its site's `sitemap.xml`, or none when off | [Choosing whether an entry is in the sitemap](Choosing-whether-an-entry-is-in-the-sitemap.md) |
 
 The handles match the UAMS site's own copies, so values already stored on entries keep working.
 
