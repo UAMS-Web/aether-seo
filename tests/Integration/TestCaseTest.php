@@ -27,3 +27,17 @@ it("boots Statamic on this worker's own add-on manifest", function (): void {
 
     expect(app(Manifest::class)->manifestPath)->toBe(app()->basePath($expected));
 });
+
+it('names a search index directory per parallel worker', function (): void {
+    // A worker token names its own directory, and no token leaves Statamic's path alone
+    expect(TestCase::searchIndexPath('2'))->toBe(storage_path('statamic/search-2'))
+        ->and(TestCase::searchIndexPath(3))->toBe(storage_path('statamic/search-3'))
+        ->and(TestCase::searchIndexPath(null))->toBeNull();
+});
+
+it("writes the local search index under this worker's own directory", function (): void {
+    // In a parallel run the worker's own directory, and Statamic's usual one in a serial run
+    $expected = TestCase::searchIndexPath($_SERVER['TEST_TOKEN'] ?? null) ?? storage_path('statamic/search');
+
+    expect(config('statamic.search.drivers.local.path'))->toBe($expected);
+});

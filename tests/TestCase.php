@@ -97,6 +97,25 @@ abstract class TestCase extends AddonTestCase
         if ($path !== null) {
             $app['config']->set('cache.stores.outpost.path', $path);
         }
+
+        // Point the local search index at this worker's directory, if any: saving an entry
+        // writes the index, and two workers creating one shared directory race (#52)
+        $search = self::searchIndexPath($_SERVER['TEST_TOKEN'] ?? null);
+        if ($search !== null) {
+            $app['config']->set('statamic.search.drivers.local.path', $search);
+        }
+    }
+
+    /**
+     * The local search index directory for a parallel worker token, or null
+     * outside a parallel run.
+     *
+     * @param  mixed  $token  The parallel worker token, or null outside a parallel run.
+     * @return ?string The worker's search index directory, or null without a usable token.
+     */
+    public static function searchIndexPath(mixed $token): ?string
+    {
+        return is_string($token) || is_int($token) ? storage_path("statamic/search-{$token}") : null;
     }
 
     /**
