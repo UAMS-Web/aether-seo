@@ -25,6 +25,12 @@ name: CI
 # Statamic's Eloquent base over an in-memory SQLite database (#44). The Windows runner's PHP has
 # no `pdo_sqlite`, so the chain installs it on every OS before `composer install`.
 #
+# COMPATIBILITY. The chain's `Compatibility highest statamic/cms` job raises `statamic/cms` and its
+# dependencies to the newest versions the `composer.json` constraint allows, in the runner only,
+# then runs `composer stan` and `composer test` (#50). The lock is unchanged, so every other job
+# still runs against the locked version; this one shows a newer release breaking the add-on before
+# a host that installs it fresh does.
+#
 # RUN_REMOTE_CI: budget kill-switch.
 # GitHub Actions minutes bill at the organization level, one pool shared by every UAMS-Web
 # repository, and only private repositories consume them. Every job below, the call included, and
@@ -88,6 +94,8 @@ jobs:
       mutate-paths: src
       # See EXTENSIONS in the header.
       extensions: pdo_sqlite
+      # See COMPATIBILITY in the header.
+      compatibility-highest: true
       # Reports, per test file a pull request changes, how it fares against the base branch's
       # source. It never gates. `tests/Unit` boots nothing; no other directory is measured yet.
       changed-tests: true
