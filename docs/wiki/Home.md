@@ -5,6 +5,18 @@ This wiki documents Aether SEO, the Statamic add-on that writes the SEO tags int
 - [Installation (README)](https://github.com/UAMS-Web/aether-seo#installation): add the package to a Statamic install.
 - [Adding the SEO tags to a layout](Adding-the-SEO-tags-to-a-layout.md): put the title, meta, social and canonical tags in a layout's head.
 
+## For editors
+
+- [Choosing the canonical URL for an entry](Choosing-the-canonical-URL-for-an-entry.md): when a page should name itself, its origin entry or another address as canonical.
+- [Setting robots directives on an entry](Setting-robots-directives-on-an-entry.md): what each robots toggle adds to the page.
+- [Choosing whether an entry is in the sitemap](Choosing-whether-an-entry-is-in-the-sitemap.md): the sitemap toggle and what it cannot override.
+- [Discouraging search engines from a whole site](Discouraging-search-engines-from-a-whole-site.md): the site-wide `noindex, nofollow` setting.
+
+## For administrators
+
+- [Administering the add-on](Administering-the-add-on.md): the configuration, the extension points, the metadata audit and how the add-on fills Sitemapamic's settings.
+- [Moving a host site onto the add-on](Moving-a-host-site-onto-the-add-on.md): switching fieldset imports and partials, then removing the site's copies, in order.
+
 ## Guides
 
 - [Registering a document title formula](Registering-a-document-title-formula.md): give one collection's entries a composed `<title>`, kept unique.
