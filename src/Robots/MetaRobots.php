@@ -8,6 +8,7 @@ use Statamic\Contracts\Globals\GlobalSet as GlobalSetContract;
 use Statamic\Facades\GlobalSet;
 use Statamic\Facades\Site;
 use Statamic\Globals\Variables;
+use Statamic\Sites\Site as StatamicSite;
 use UAMSWeb\Aether\Seo\Canonical\CanonicalUrl;
 
 /**
@@ -84,7 +85,10 @@ final class MetaRobots
         $set = is_string($global) ? GlobalSet::findByHandle($global) : null;
 
         // Read the toggle from the global set's variables for the current site, falling back to its origin
-        $variables = $set instanceof GlobalSetContract ? $set->in(Site::current()->handle()) : null;
+        $site = Site::current();
+        // A narrowing guard for static analysis: the current site is always a site.
+        // @pest-mutate-ignore: InstanceOfToTrue
+        $variables = $set instanceof GlobalSetContract && $site instanceof StatamicSite ? $set->in($site->handle()) : null;
 
         return is_string($field) && $variables instanceof Variables && self::isOn($variables->value($field));
     }

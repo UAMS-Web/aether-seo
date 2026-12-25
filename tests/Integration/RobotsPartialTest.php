@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Statamic\Entries\Collection as StatamicCollection;
 use Statamic\Entries\Entry as StatamicEntry;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Collection;
@@ -86,10 +85,6 @@ function robotsTwoSites(): void
 
     // Save a collection that publishes in both
     $collection = Collection::make('pages');
-    if (! $collection instanceof StatamicCollection) {
-        throw new RuntimeException('The collection was not made.');
-    }
-
     $collection->routes('/{slug}');
     $collection->sites(['default', 'second']);
     $collection->save();
@@ -125,6 +120,23 @@ function robotsPage(string $id, array $data, string $site = 'default', ?Statamic
     $entry->save();
 
     return $entry;
+}
+
+/**
+ * An entry's augmented values, as the page's Antlers context carries them.
+ *
+ * @param  StatamicEntry  $entry  The entry.
+ * @return array<array-key, mixed> The augmented values.
+ */
+function robotsContext(StatamicEntry $entry): array
+{
+    // Augment the entry and check the shape
+    $context = $entry->toAugmentedArray();
+    if (! is_array($context)) {
+        throw new RuntimeException('The entry did not augment to an array.');
+    }
+
+    return $context;
 }
 
 it('writes noindex alone for an entry with only the noindex toggle on', function (): void {
@@ -276,7 +288,7 @@ it('lets a localization without its own values inherit its origin directives', f
 
     // Render the localization from its augmented values
     Site::setCurrent('second');
-    $html = robotsRender($localization->toAugmentedArray());
+    $html = robotsRender(robotsContext($localization));
 
     // Expect the origin's directives
     expect($html)->toBe('<meta name="robots" content="noindex, nosnippet">');
@@ -290,7 +302,7 @@ it('lets a localization override an inherited directive with its own value', fun
 
     // Render the localization from its augmented values
     Site::setCurrent('second');
-    $html = robotsRender($localization->toAugmentedArray());
+    $html = robotsRender(robotsContext($localization));
 
     // Expect the localization's own values
     expect($html)->toBe('<meta name="robots" content="nofollow">');
