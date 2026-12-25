@@ -127,6 +127,12 @@ return [
     |
     | The per-entry meta robots directives and the site's `robots.txt`.
     |
+    | `{{ partial:aether-seo::robots }}` writes one `<meta name="robots">` tag:
+    | `noindex, nofollow` on every page while the site-wide toggle below is on,
+    | otherwise the entry's `robots_*_meta` toggles in the order noindex,
+    | nofollow, noimageindex, noarchive, nosnippet. `robots_odp_meta` is stored
+    | but never written.
+    |
     | The add-on serves `/robots.txt` for the whole domain: the crawler rules
     | stored on a global set's field, then a blank line and a `Sitemap:` line for
     | `/sitemaps.xml` on the default site. A host that defines its own
@@ -135,6 +141,14 @@ return [
     */
 
     'robots' => [
+
+        // The handle of the global set holding the site-wide "discourage search
+        // engines" toggle, read for the current site. Null turns the check off.
+        'meta_global' => 'uams_multisite_settings',
+
+        // The handle of that toggle on the global set. While it is on, every page
+        // emits `noindex, nofollow`, whatever the entry stores.
+        'meta_discourage_field' => 'discourage_indexing',
 
         // Whether the add-on registers the `/robots.txt` route at all. Set it to
         // false to leave the path to the host or to another package.
