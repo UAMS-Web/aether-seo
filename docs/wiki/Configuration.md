@@ -21,10 +21,12 @@ Read by `{{ partial:aether-seo::canonical }}`.
 
 ## `robots`
 
-Read by the `/robots.txt` route. Since v0.2.0.
+Read by the `/robots.txt` route (since v0.2.0) and the `aether-seo::robots` partial (since v0.4.0).
 
 | Key | Type | Default | Effect |
 | --- | --- | --- | --- |
+| `meta_global` | global set handle or `null` | `uams_multisite_settings` | The global set holding the site-wide "discourage search engines" toggle, read for the current site. `null` skips the check. Since v0.4.0. |
+| `meta_discourage_field` | field handle or `null` | `discourage_indexing` | The toggle on that global set. While it is on, every page writes `noindex, nofollow`, whatever the entry stores. `null` skips the check. Since v0.4.0. |
 | `txt_route` | bool | `true` | Whether the add-on registers `/robots.txt`. A host route for the path takes precedence either way. |
 | `txt_global` | global set handle | `seo` | The global set holding the crawler rules. |
 | `txt_field` | field handle | `robots` | The plain-text field with the rules. Its default-site value is served for the whole domain. |
