@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Seo\Tags;
 
+use ArrayAccess;
 use Statamic\Assets\Asset;
 use Statamic\Fields\Value;
 use Statamic\Tags\Tags;
@@ -77,11 +78,12 @@ class AetherSeo extends Tags
             return [];
         }
 
-        // Take each row's keyword, dropping the empty ones
+        // Take each row's keyword, dropping the empty ones; an augmented replicator row is
+        // a `Values` object, which is read by key as an array is
         $keywords = [];
         foreach ($rows as $row) {
             $row = self::resolve($row);
-            $keyword = is_array($row) ? self::resolve($row[$source['key']] ?? null) : null;
+            $keyword = is_array($row) || $row instanceof ArrayAccess ? self::resolve($row[$source['key']] ?? null) : null;
             if (self::isSet($keyword)) {
                 $keywords[] = $keyword;
             }
