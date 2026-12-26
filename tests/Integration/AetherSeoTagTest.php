@@ -117,6 +117,14 @@ it('returns no keywords when the config entry names no field or no key', functio
     'no key' => [['field' => 'alternate_name']],
 ]);
 
+it('reads a keyword from any row that is read by key, and from no other', function (): void {
+    // An `ArrayAccess` row beside one without the key, and rows that cannot be read by key
+    $rows = [new ArrayObject(['text' => 'Heart']), new ArrayObject([]), (object) ['text' => 'Lung'], 42, null];
+
+    // Expect only the readable row's keyword
+    expect(aetherSeoTag(['collection' => ['handle' => 'clinical_expertise'], 'alternate_name' => $rows])->keywords())->toBe(['Heart']);
+});
+
 it('drops a keyword that is an empty collection', function (): void {
     // Rows whose first keyword is an empty collection
     $rows = [['text' => collect()], ['text' => 'Heart']];
