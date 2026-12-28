@@ -4,7 +4,7 @@ It assumes the add-on is installed (see [Installation (README)](https://github.c
 
 ## 1. Include the partials in the head
 
-Add the five partials inside `<head>`, in place of any `<title>`, description, social, canonical or robots tags the layout writes itself:
+Add the four partials inside `<head>`, in place of any `<title>`, description, social, canonical or robots tags the layout writes itself. A fifth partial, `term_heading`, is the heading on a term or archive page: `title` renders it, so a layout does not add it to `<head>`.
 
 ```antlers
 <head>
