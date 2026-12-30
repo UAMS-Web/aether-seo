@@ -214,7 +214,7 @@ it('covers only the folders of a site with the setting on', function (string $pa
     'a shared folder' => ['/assets/portraits/a.jpg', false],
     'a file named like the site, not in a folder' => ['/assets/files/health', false],
     'a folder that only starts like a configured one' => ['/assets/files-old/health/a.pdf', false],
-    'a configured folder and a site run together' => ['/assets/fileshealth/a.pdf', false],
+    'a configured folder and a site run together' => ['/assets/files'.'health/a.pdf', false],
 ]);
 
 it('covers shared folders only while every site has the setting on', function (): void {
@@ -439,4 +439,22 @@ it('leaves a request that matched no route alone', function (): void {
     fileRobotsSetting(['health' => true, 'health_kids' => true, 'research' => true]);
 
     $this->get('/no-such-page')->assertNotFound()->assertHeaderMissing('X-Robots-Tag');
+});
+
+it('leaves a response from any other route alone, or from none', function (): void {
+    fileRobotsSetting(['health' => true, 'health_kids' => true, 'research' => true]);
+
+    // Another route with a `path` parameter that names a covered file
+    $request = Request::create('/other/assets/files/health/a.pdf');
+    $route = new Route('GET', 'other/{path}', ['uses' => 'App\Http\Controllers\OtherController@generateByPath']);
+    $route->where('path', '.*')->bind($request);
+    $request->setRouteResolver(static fn (): Route => $route);
+    $other = new Response('file');
+    $none = new Response('file');
+
+    new NoindexFileResponse()->handle(new RequestHandled($request, $other));
+    new NoindexFileResponse()->handle(new RequestHandled(Request::create('/assets/files/health/a.pdf'), $none));
+
+    expect($other->headers->has('X-Robots-Tag'))->toBeFalse()
+        ->and($none->headers->has('X-Robots-Tag'))->toBeFalse();
 });
