@@ -2,12 +2,22 @@
 
 declare(strict_types=1);
 
+use Illuminate\Foundation\Http\Events\RequestHandled;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\PendingCommand;
 use Statamic\Assets\Asset;
 use Statamic\Assets\AssetContainer as StatamicAssetContainer;
+use Statamic\Events\GlobalSetDeleted;
+use Statamic\Events\GlobalSetSaved;
+use Statamic\Events\GlobalVariablesDeleted;
+use Statamic\Events\GlobalVariablesSaved;
+use Statamic\Events\SiteDeleted;
+use Statamic\Events\SiteSaved;
 use Statamic\Facades\AssetContainer;
 use Statamic\Facades\CP\Toast;
 use Statamic\Facades\GlobalSet;
@@ -15,10 +25,14 @@ use Statamic\Facades\Site;
 use Statamic\Facades\Stache;
 use Statamic\Globals\GlobalSet as StatamicGlobalSet;
 use Statamic\Globals\Variables;
+use Statamic\Http\Controllers\GlideController;
 use Statamic\Imaging\GlideUrlBuilder;
 use Statamic\Stache\Stores\Store;
+use UAMSWeb\Aether\Seo\Http\NoindexFileResponse;
 use UAMSWeb\Aether\Seo\Robots\FileRobots;
 use UAMSWeb\Aether\Seo\Robots\NoindexMarkers;
+use UAMSWeb\Aether\Seo\Robots\SiteIndexing;
+use UAMSWeb\Aether\Seo\Robots\SyncNoindexMarkers;
 
 /**
  * Keeping a site's PDFs, images and other files out of search results while its
@@ -105,11 +119,11 @@ function fileRobotsStored(string $site): mixed
  * Make an asset container whose disk is served from a URL, holding one PNG in a folder.
  *
  * @param  string  $disk  The disk's root directory.
- * @param  string  $url  The disk's URL.
+ * @param  string|null  $url  The disk's URL, or null for a private disk.
  * @param  string  $folder  The folder the image goes in.
  * @return Asset The saved asset.
  */
-function fileRobotsAsset(string $disk, string $url, string $folder): Asset
+function fileRobotsAsset(string $disk, ?string $url, string $folder): Asset
 {
     // Make a container whose disk is served from /assets/images, holding one PNG
     config(['filesystems.disks.seo_robots' => ['driver' => 'local', 'root' => $disk, 'url' => $url]]);
@@ -200,6 +214,7 @@ it('covers only the folders of a site with the setting on', function (string $pa
     'a shared folder' => ['/assets/portraits/a.jpg', false],
     'a file named like the site, not in a folder' => ['/assets/files/health', false],
     'a folder that only starts like a configured one' => ['/assets/files-old/health/a.pdf', false],
+    'a configured folder and a site run together' => ['/assets/fileshealth/a.pdf', false],
 ]);
 
 it('covers shared folders only while every site has the setting on', function (): void {
@@ -232,7 +247,7 @@ it('rebuilds every marker from the stored settings with the command', function (
     File::put($this->markers.'/gone_site', '');
     File::put($this->markers.'/.gitignore', '*');
 
-    fileRobotsCommand($this->artisan('seo:noindex-markers'))->expectsOutputToContain('for: health, research')->assertSuccessful();
+    fileRobotsCommand($this->artisan('seo:noindex-markers'))->expectsOutputToContain('Markers in '.$this->markers.' for: health, research')->assertSuccessful();
 
     expect(fileRobotsMarkers())->toContain('health', 'research')->not->toContain('gone_site')
         ->and(File::exists($this->markers.'/.gitignore'))->toBeTrue();
@@ -241,7 +256,7 @@ it('rebuilds every marker from the stored settings with the command', function (
 it('says so when no site has the setting on', function (): void {
     fileRobotsSetting(['health' => false, 'health_kids' => false, 'research' => false]);
 
-    fileRobotsCommand($this->artisan('seo:noindex-markers'))->expectsOutputToContain('there are no markers')->assertSuccessful();
+    fileRobotsCommand($this->artisan('seo:noindex-markers'))->expectsOutputToContain('there are no markers in '.$this->markers)->assertSuccessful();
 
     expect(is_dir($this->markers))->toBeFalse();
 });
@@ -261,8 +276,10 @@ it('saves the setting and tells the editor when a marker cannot be written', fun
     }
 
     $logged = [];
-    Log::listen(function (MessageLogged $entry) use (&$logged): void {
+    $files = [];
+    Log::listen(function (MessageLogged $entry) use (&$logged, &$files): void {
         $logged[] = $entry->level.' '.$entry->message;
+        $files[] = $entry->context['files'] ?? null;
     });
     Toast::clear();
 
@@ -270,8 +287,9 @@ it('saves the setting and tells the editor when a marker cannot be written', fun
 
     expect(fileRobotsStored('health'))->toBeTrue()
         ->and(collect(Toast::toArray())->pluck('message')->implode(' '))->toContain('seo:noindex-markers');
-    expect(implode(' ', $logged))->toContain('warning aether-seo: the noindex markers could not be updated');
-    fileRobotsCommand($this->artisan('seo:noindex-markers'))->expectsOutputToContain('Could not write or remove')->assertFailed();
+    expect(implode(' ', $logged))->toContain('warning aether-seo: the noindex markers could not be updated')
+        ->and($files)->toContain([$this->markers.'/health']);
+    fileRobotsCommand($this->artisan('seo:noindex-markers'))->expectsOutputToContain('Could not write or remove '.$this->markers.'/health')->assertFailed();
 })->with(['directory', 'marker']);
 
 it('sends the header with a resized image of a covered file', function (string $folder, bool $everywhere, bool $covered, ?string $since = null): void {
@@ -310,4 +328,115 @@ it('leaves every other response alone', function (): void {
     fileRobotsSetting(['health' => true, 'health_kids' => true, 'research' => true]);
 
     expect($this->get('/robots.txt')->headers->has('X-Robots-Tag'))->toBeFalse();
+});
+
+it('says nothing when the markers are updated', function (): void {
+    $logged = [];
+    Log::listen(function (MessageLogged $entry) use (&$logged): void {
+        $logged[] = $entry->message;
+    });
+    Toast::clear();
+
+    fileRobotsSetting(['health' => false, 'health_kids' => true, 'research' => false]);
+
+    expect($logged)->toBe([])
+        ->and(Toast::toArray())->toBe([])
+        ->and(SiteIndexing::discouragedSites())->toBe(['health_kids']);
+});
+
+it('updates the markers on each change to the settings or the sites', function (string $event): void {
+    expect(app('events')->getRawListeners()[$event] ?? [])->toContain(SyncNoindexMarkers::class);
+})->with([GlobalSetSaved::class, GlobalSetDeleted::class, GlobalVariablesSaved::class, GlobalVariablesDeleted::class, SiteSaved::class, SiteDeleted::class]);
+
+it('makes the whole marker directory, readable by the web server', function (): void {
+    $nested = $this->markers.'/a/b';
+    config(['aether-seo.robots.files.marker_path' => $nested.'/']);
+
+    fileRobotsSetting(['health' => true, 'health_kids' => false, 'research' => false]);
+
+    expect(NoindexMarkers::directory())->toBe($nested)
+        ->and(File::exists($nested.'/health'))->toBeTrue();
+
+    // Windows has no permission bits to read
+    if (PHP_OS_FAMILY !== 'Windows') {
+        expect((int) fileperms($nested) & 0777)->toBe(0755 & ~umask());
+    }
+});
+
+it('reports a marker directory it cannot list, and saves the setting', function (): void {
+    File::ensureDirectoryExists($this->markers);
+
+    // Windows cannot take away the right to list a directory this way
+    if (PHP_OS_FAMILY === 'Windows') {
+        expect(NoindexMarkers::sync())->toBe([]);
+
+        return;
+    }
+
+    chmod($this->markers, 0300);
+    try {
+        fileRobotsSetting(['health' => true, 'health_kids' => false, 'research' => false]);
+
+        expect(fileRobotsStored('health'))->toBeTrue()
+            ->and(NoindexMarkers::sync())->toBe([$this->markers]);
+    } finally {
+        chmod($this->markers, 0755);
+    }
+});
+
+it('covers a resized public file by its own path, and not a missing one', function (): void {
+    $folder = 'seo-robots-'.uniqid();
+    config(['aether-seo.robots.files.site_folders' => [$folder]]);
+    File::ensureDirectoryExists(public_path($folder.'/health'));
+    File::put(public_path($folder.'/health/a.png'), base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', true));
+    $this->beforeApplicationDestroyed(static function () use ($folder): void {
+        File::deleteDirectory(public_path($folder));
+    });
+    fileRobotsSetting(['health' => true, 'health_kids' => true, 'research' => true]);
+    $builder = new GlideUrlBuilder(['route' => '/img', 'key' => config('app.key')]);
+
+    $found = $this->get($builder->build($folder.'/health/a.png', ['w' => 1]));
+    $missing = $this->get($builder->build($folder.'/health/gone.png', ['w' => 1]));
+
+    $found->assertOk();
+    $missing->assertNotFound();
+    expect($found->headers->get('X-Robots-Tag'))->toBe('noindex, nofollow')
+        ->and($missing->headers->has('X-Robots-Tag'))->toBeFalse();
+
+    // With one site off again, only the site folder of the file still covers it
+    fileRobotsSetting(['health' => true, 'health_kids' => false, 'research' => false]);
+    $one = $this->get($builder->build($folder.'/health/a.png', ['w' => 1]));
+
+    expect($one->headers->get('X-Robots-Tag'))->toBe('noindex, nofollow');
+});
+
+it('covers an image from a container with no public address only while every site has the setting on', function (): void {
+    $asset = fileRobotsAsset($this->disk, null, 'health');
+    fileRobotsSetting(['health' => true, 'health_kids' => true, 'research' => true]);
+
+    $response = $this->get(new GlideUrlBuilder(['route' => '/img', 'key' => config('app.key')])->build($asset, ['w' => 1]));
+
+    $response->assertOk();
+
+    expect($response->headers->get('X-Robots-Tag'))->toBe('noindex, nofollow');
+});
+
+it('sends no header with a resized remote image', function (): void {
+    fileRobotsSetting(['health' => true, 'health_kids' => true, 'research' => true]);
+    $request = Request::create('/img/http/aHR0cA');
+    $route = new Route('GET', 'img/http/{url}', ['uses' => GlideController::class.'@generateByUrl']);
+    $route->bind($request);
+
+    $request->setRouteResolver(static fn (): Route => $route);
+    $response = new Response('image');
+
+    new NoindexFileResponse()->handle(new RequestHandled($request, $response));
+
+    expect($response->headers->has('X-Robots-Tag'))->toBeFalse();
+});
+
+it('leaves a request that matched no route alone', function (): void {
+    fileRobotsSetting(['health' => true, 'health_kids' => true, 'research' => true]);
+
+    $this->get('/no-such-page')->assertNotFound()->assertHeaderMissing('X-Robots-Tag');
 });

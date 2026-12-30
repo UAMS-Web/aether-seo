@@ -46,14 +46,15 @@ final class FileRobots
         $path = trim($path, '/');
         $folders = config('aether-seo.robots.files.site_folders');
 
-        foreach (is_array($folders) ? $folders : [] as $folder) {
-            $folder = is_string($folder) ? trim($folder, '/') : '';
-            if ($folder === '' || ! str_starts_with($path, $folder.'/')) {
+        foreach (array_filter(is_array($folders) ? $folders : [], is_string(...)) as $folder) {
+            // A blank entry becomes a lone slash, which no trimmed path begins with
+            $prefix = trim($folder, '/').'/';
+            if (! str_starts_with($path, $prefix)) {
                 continue;
             }
 
             // The site folder is the next segment, and only when something is inside it
-            $parts = explode('/', substr($path, strlen($folder) + 1), 2);
+            $parts = explode('/', substr($path, strlen($prefix)), 2);
             if (count($parts) === 2) {
                 return $parts[0];
             }

@@ -56,6 +56,7 @@ final class MetaRobots
         // Let the site-wide setting win over anything the entry stores
         $site = Site::current();
         // A narrowing guard for static analysis: the current site is always a site.
+        // owner: @joshdaugherty, review: 2027-01-29
         // @pest-mutate-ignore: InstanceOfToTrue
         $handle = $site instanceof StatamicSite ? $site->handle() : null;
         if (is_string($handle) && SiteIndexing::discouraged($handle)) {

@@ -70,6 +70,9 @@ final class SiteIndexing
         $handles = [];
         $sites = Site::all();
         foreach (is_iterable($sites) ? $sites : [] as $site) {
+            // A narrowing guard for static analysis: every item is a site.
+            // owner: @joshdaugherty, review: 2027-01-29
+            // @pest-mutate-ignore: InstanceOfToTrue
             $handle = $site instanceof StatamicSite ? $site->handle() : null;
             if (is_string($handle)) {
                 $handles[] = $handle;

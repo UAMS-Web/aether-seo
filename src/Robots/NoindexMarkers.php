@@ -51,8 +51,9 @@ final class NoindexMarkers
             $wanted[] = self::EVERY_SITE;
         }
 
-        if ($wanted !== [] && ! is_dir($directory) && ! @mkdir($directory, 0755, true) && ! is_dir($directory)) {
-            return [$directory];
+        // A directory that cannot be made shows as markers that cannot be written
+        if ($wanted !== [] && ! is_dir($directory)) {
+            @mkdir($directory, 0755, true);
         }
 
         $failed = [];
@@ -66,7 +67,9 @@ final class NoindexMarkers
         // Laravel turns an unsilenced warning into an exception, which would stop the save
         $names = is_dir($directory) ? @scandir($directory) : [];
         if ($names === false) {
-            return [...$failed, $directory];
+            $failed[] = $directory;
+
+            return $failed;
         }
 
         foreach ($names as $name) {

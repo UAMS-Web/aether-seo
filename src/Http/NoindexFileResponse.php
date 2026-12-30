@@ -7,9 +7,9 @@ namespace UAMSWeb\Aether\Seo\Http;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
-use Statamic\Contracts\Assets\Asset;
-use Statamic\Facades\AssetContainer;
+use Statamic\Facades\Asset;
 use Statamic\Facades\Glide;
+use Statamic\Facades\URL;
 use Statamic\Http\Controllers\GlideController;
 use Statamic\Support\Str;
 use UAMSWeb\Aether\Seo\Robots\FileRobots;
@@ -34,8 +34,13 @@ final class NoindexFileResponse
             return;
         }
 
+        // A response that carries no image, and no leave to reuse one, gets nothing
+        if (! $event->response->isSuccessful() && $event->response->getStatusCode() !== 304) {
+            return;
+        }
+
         $path = self::sourcePath($route, $event->request);
-        if ($path !== null && ($event->response->isSuccessful() || $event->response->getStatusCode() === 304) && FileRobots::covers($path)) {
+        if ($path !== null && FileRobots::covers($path)) {
             $event->response->headers->set(FileRobots::HEADER, 'noindex, nofollow');
         }
     }
@@ -49,32 +54,23 @@ final class NoindexFileResponse
      */
     private static function sourcePath(Route $route, Request $request): ?string
     {
-        // An asset request names its container and path, encoded, in the first parameter
+        // An asset request names its container and path, encoded, in the first parameter. The
+        // image was made, so the asset is there
         if ($route->getActionMethod() === 'generateByAsset') {
-            $encoded = $route->parameter('container');
-            $decoded = is_string($encoded) ? Str::fromBase64Url($encoded) : null;
-            [$handle, $path] = explode('/', is_string($decoded) ? $decoded : '', 2) + ['', ''];
-            $asset = AssetContainer::find($handle)?->asset($path);
-            if (! $asset instanceof Asset) {
-                return null;
-            }
+            /** @var string $decoded */
+            $decoded = Str::fromBase64Url($route->originalParameter('container'));
+            $id = Str::replaceFirst('/', '::', $decoded);
+            $asset = Asset::findOrFail($id);
 
-            // A container with no public URL gives an empty path, which only the every-site rule covers
-            $url = (string) parse_url((string) $asset->url(), PHP_URL_PATH);
-
-            // In a subdirectory install the folders are still named from the application's own URL
-            $base = $request->getBasePath().'/';
-
-            return str_starts_with($url, $base) ? substr($url, strlen($base)) : $url;
+            // In a subdirectory install the folders are still named from the application's own URL.
+            // A container with no public URL gives `/`, which only the every-site rule covers
+            return Str::chopStart(URL::makeRelative($asset->url()), $request->getBasePath());
         }
 
-        // A path request names a public file; a remote image has no path parameter
+        // Only a path request has a `path` parameter; a remote image names no public file
         $path = $route->parameter('path');
-        if ($route->getActionMethod() !== 'generateByPath' || ! is_string($path)) {
-            return null;
-        }
 
         // Under hybrid caching the URL is the cached file's own, so it is judged as that file is
-        return Glide::isUsingHybridCaching() ? $request->getPathInfo() : $path;
+        return is_string($path) ? (Glide::isUsingHybridCaching() ? $request->getPathInfo() : $path) : null;
     }
 }
