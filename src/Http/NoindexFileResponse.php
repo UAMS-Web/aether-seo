@@ -35,7 +35,7 @@ final class NoindexFileResponse
         }
 
         $path = self::sourcePath($route, $event->request);
-        if ($path !== null && $event->response->isSuccessful() && FileRobots::covers($path)) {
+        if ($path !== null && ($event->response->isSuccessful() || $event->response->getStatusCode() === 304) && FileRobots::covers($path)) {
             $event->response->headers->set(FileRobots::HEADER, 'noindex, nofollow');
         }
     }
@@ -60,7 +60,12 @@ final class NoindexFileResponse
             }
 
             // A container with no public URL gives an empty path, which only the every-site rule covers
-            return (string) parse_url((string) $asset->url(), PHP_URL_PATH);
+            $url = (string) parse_url((string) $asset->url(), PHP_URL_PATH);
+
+            // In a subdirectory install the folders are still named from the application's own URL
+            $base = $request->getBasePath().'/';
+
+            return str_starts_with($url, $base) ? substr($url, strlen($base)) : $url;
         }
 
         // A path request names a public file; a remote image has no path parameter

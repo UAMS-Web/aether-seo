@@ -27,7 +27,7 @@ A file has no page to hold the tag, so it is covered by an `X-Robots-Tag: noinde
 | In a site's own folder: a folder named after the site's handle, directly inside one of [`robots.files.site_folders`](Configuration.md#robots) | That site has the toggle on |
 | Anywhere else, so possibly used by several sites | Every site has the toggle on |
 
-`site_folders` is empty until you set it. With asset folders laid out as `assets/files/<site handle>/`, it is:
+`site_folders` is empty until you set it. Its paths start at the application's own URL, so an application installed in a subdirectory leaves that subdirectory out here, and puts it in the web server rule. With asset folders laid out as `assets/files/<site handle>/`, it is:
 
 ```php
 'files' => [
@@ -40,7 +40,7 @@ A resized image that the application sends gets the header from the add-on, by t
 
 ### Marker files
 
-The add-on keeps one empty file for each site with the toggle on, named after the site's handle, in `storage/aether-seo/noindex` (change it with `robots.files.marker_path`). While every site has the toggle on there is one more, `all.sites`. The web server must be able to read the directory, and it must stay outside the web root.
+The add-on keeps one empty file for each site with the toggle on, named after the site's handle, in `storage/aether-seo/noindex` (change it with `robots.files.marker_path`). While every site has the toggle on there is one more, `all.sites`. The web server must be able to read the directory, and it must stay outside the web root. Give `marker_path` a directory of its own.
 
 The markers are updated when the global set or a site is saved in the Control Panel or by code. Rebuild them from the stored settings after a deployment, after the settings arrive with a content change (a `git pull`, for example), after changing `marker_path`, and after a restore:
 
@@ -56,7 +56,7 @@ Change the folder names to match `site_folders`, and the paths to the site's own
 
 ### nginx
 
-Place the first block above any other `location` that matches these files by extension, because nginx uses the first matching regular expression.
+Place both blocks, in this order, above any other `location` that matches these files by extension, because nginx uses the first matching regular expression.
 
 ```nginx
 # A folder named after a site.
@@ -68,7 +68,7 @@ location ~ ^/assets/(?:files|images)/(?<seo_site>[A-Za-z0-9_-]+)/ {
 }
 
 # Every other asset folder is shared.
-location /assets/ {
+location ~ ^/assets/ {
     set $seo_robots "";
     if (-f /var/www/site/storage/aether-seo/noindex/all.sites) { set $seo_robots "noindex, nofollow"; }
     add_header X-Robots-Tag $seo_robots;

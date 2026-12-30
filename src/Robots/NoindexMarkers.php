@@ -37,8 +37,9 @@ final class NoindexMarkers
      * Make the markers match the stored settings.
      *
      * Writes the marker of every site with the setting on and removes every
-     * other file in the directory, so a marker left by a renamed or deleted
-     * site does not stay behind.
+     * other marker, so one left by a renamed or deleted site does not stay
+     * behind. Only an empty file with a marker's name is removed, so another
+     * file in a shared directory is left alone.
      *
      * @return list<string> The files that could not be written or removed; empty when the markers match.
      */
@@ -62,13 +63,34 @@ final class NoindexMarkers
             }
         }
 
-        foreach (is_dir($directory) ? (scandir($directory) ?: []) : [] as $name) {
+        // Laravel turns an unsilenced warning into an exception, which would stop the save
+        $names = is_dir($directory) ? @scandir($directory) : [];
+        if ($names === false) {
+            return [...$failed, $directory];
+        }
+
+        foreach ($names as $name) {
             $file = $directory.'/'.$name;
-            if (is_file($file) && ! str_starts_with($name, '.') && ! in_array($name, $wanted, true) && ! @unlink($file)) {
+            if (self::isStale($file, $name, $wanted) && ! @unlink($file)) {
                 $failed[] = $file;
             }
         }
 
         return $failed;
+    }
+
+    /**
+     * Whether a file in the directory is a marker that is no longer wanted.
+     *
+     * @param  string  $file  The file's path.
+     * @param  string  $name  The file's name.
+     * @param  list<string>  $wanted  The markers that are to stay.
+     * @return bool True for an empty file named like a marker and not wanted.
+     */
+    private static function isStale(string $file, string $name, array $wanted): bool
+    {
+        $marker = $name === self::EVERY_SITE || preg_match('/^[A-Za-z0-9_-]+$/', $name) === 1;
+
+        return $marker && ! in_array($name, $wanted, true) && is_file($file) && filesize($file) === 0;
     }
 }

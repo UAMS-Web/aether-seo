@@ -6,6 +6,7 @@ use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\PendingCommand;
+use Statamic\Assets\Asset;
 use Statamic\Assets\AssetContainer as StatamicAssetContainer;
 use Statamic\Facades\AssetContainer;
 use Statamic\Facades\CP\Toast;
@@ -101,6 +102,39 @@ function fileRobotsStored(string $site): mixed
 }
 
 /**
+ * Make an asset container whose disk is served from a URL, holding one PNG in a folder.
+ *
+ * @param  string  $disk  The disk's root directory.
+ * @param  string  $url  The disk's URL.
+ * @param  string  $folder  The folder the image goes in.
+ * @return Asset The saved asset.
+ */
+function fileRobotsAsset(string $disk, string $url, string $folder): Asset
+{
+    // Make a container whose disk is served from /assets/images, holding one PNG
+    config(['filesystems.disks.seo_robots' => ['driver' => 'local', 'root' => $disk, 'url' => $url]]);
+    $store = Stache::store('asset-containers');
+    if (! $store instanceof Store) {
+        throw new RuntimeException('The asset-containers Stache store is missing.');
+    }
+
+    $store->directory(dirname($disk).'/containers');
+    $container = AssetContainer::make('seo_robots');
+    if (! $container instanceof StatamicAssetContainer) {
+        throw new RuntimeException('The asset container was not made.');
+    }
+
+    $container->disk('seo_robots');
+    $container->save();
+    File::ensureDirectoryExists($disk.'/'.$folder);
+    File::put($disk.'/'.$folder.'/a.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', true));
+    $asset = $container->makeAsset($folder.'/a.png');
+    $asset->save();
+
+    return $asset;
+}
+
+/**
  * The marker files now present.
  *
  * @return list<string> The file names, sorted.
@@ -120,6 +154,38 @@ it('writes a marker when a site turns the setting on and removes it when the sit
 
     fileRobotsSetting(['health' => false, 'health_kids' => false, 'research' => false]);
     expect(fileRobotsMarkers())->toBe([]);
+});
+
+it('writes the marker when the site had no values of its own before this save', function (): void {
+    fileRobotsSetting(['health' => false, 'health_kids' => false, 'research' => false]);
+    $set = GlobalSet::findByHandle('uams_multisite_settings');
+    $variables = $set instanceof StatamicGlobalSet ? $set->in('health') : null;
+    if (! $set instanceof StatamicGlobalSet || ! $variables instanceof Variables) {
+        throw new RuntimeException('The global set was not found.');
+    }
+
+    // Remove the values, then let Statamic cache the set's localizations without them
+    $variables->delete();
+    $set->in('health');
+    $added = $set->makeLocalization('health');
+    if (! $added instanceof Variables) {
+        throw new RuntimeException('The global variables were not made.');
+    }
+
+    $added->data(['discourage_indexing' => true]);
+    $added->save();
+
+    expect(fileRobotsMarkers())->toBe(['health']);
+});
+
+it('leaves alone a file in the directory that is not a marker', function (): void {
+    File::ensureDirectoryExists($this->markers);
+    File::put($this->markers.'/kept_notes', 'not empty');
+    File::put($this->markers.'/kept.log', '');
+
+    fileRobotsSetting(['health' => false, 'health_kids' => false, 'research' => false]);
+
+    expect(fileRobotsMarkers())->toBe(['kept.log', 'kept_notes']);
 });
 
 it('covers only the folders of a site with the setting on', function (string $path, bool $covered): void {
@@ -208,38 +274,37 @@ it('saves the setting and tells the editor when a marker cannot be written', fun
     fileRobotsCommand($this->artisan('seo:noindex-markers'))->expectsOutputToContain('Could not write or remove')->assertFailed();
 })->with(['directory', 'marker']);
 
-it('sends the header with a resized image of a covered file', function (string $folder, bool $everywhere, bool $covered): void {
-    // Make a container whose disk is served from /assets/images, holding one PNG
-    config(['filesystems.disks.seo_robots' => ['driver' => 'local', 'root' => $this->disk, 'url' => '/assets/images']]);
-    $store = Stache::store('asset-containers');
-    if (! $store instanceof Store) {
-        throw new RuntimeException('The asset-containers Stache store is missing.');
-    }
-
-    $store->directory(dirname($this->disk).'/containers');
-    $container = AssetContainer::make('seo_robots');
-    if (! $container instanceof StatamicAssetContainer) {
-        throw new RuntimeException('The asset container was not made.');
-    }
-
-    $container->disk('seo_robots');
-    $container->save();
-    File::ensureDirectoryExists($this->disk.'/'.$folder);
-    File::put($this->disk.'/'.$folder.'/a.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', true));
-    $asset = $container->makeAsset($folder.'/a.png');
-    $asset->save();
+it('sends the header with a resized image of a covered file', function (string $folder, bool $everywhere, bool $covered, ?string $since = null): void {
+    $asset = fileRobotsAsset($this->disk, '/assets/images', $folder);
     fileRobotsSetting(['health' => true, 'health_kids' => $everywhere, 'research' => $everywhere]);
 
-    $response = $this->get(new GlideUrlBuilder(['route' => '/img', 'key' => config('app.key')])->build($asset, ['w' => 1]));
+    $url = new GlideUrlBuilder(['route' => '/img', 'key' => config('app.key')])->build($asset, ['w' => 1]);
+    $response = $this->get($url, $since === null ? [] : ['If-Modified-Since' => $since]);
 
-    $response->assertOk();
+    $response->assertStatus($since === null ? 200 : 304);
 
     expect($response->headers->get('X-Robots-Tag'))->toBe($covered ? 'noindex, nofollow' : null);
 })->with([
     'a site with the setting on' => ['health', false, true],
     'a site without it' => ['research', false, false],
     'a shared folder while every site has it on' => ['shared', true, true],
+    'a crawler checking its stored copy' => ['health', false, true, 'Fri, 01 Jan 2100 00:00:00 GMT'],
 ]);
+
+it('judges a resized image in a subdirectory install by its path within the application', function (): void {
+    $asset = fileRobotsAsset($this->disk, '/sub/assets/images', 'health');
+    fileRobotsSetting(['health' => true, 'health_kids' => false, 'research' => false]);
+    $url = new GlideUrlBuilder(['route' => '/img', 'key' => config('app.key')])->build($asset, ['w' => 1]);
+
+    $response = $this->call('GET', '/sub'.$url, server: [
+        'SCRIPT_NAME' => '/sub/index.php',
+        'SCRIPT_FILENAME' => public_path('index.php'),
+    ]);
+
+    $response->assertOk();
+
+    expect($response->headers->get('X-Robots-Tag'))->toBe('noindex, nofollow');
+});
 
 it('leaves every other response alone', function (): void {
     fileRobotsSetting(['health' => true, 'health_kids' => true, 'research' => true]);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace UAMSWeb\Aether\Seo\Robots;
 
 use Illuminate\Support\Facades\Log;
+use Statamic\Facades\Blink;
 use Statamic\Facades\CP\Toast;
 
 /**
@@ -20,6 +21,13 @@ final class SyncNoindexMarkers
      */
     public function handle(): void
     {
+        // Statamic announces a saved value before it clears its list of the set's
+        // localizations, so one made by this save would still read as missing
+        $global = config('aether-seo.robots.meta_global');
+        if (is_string($global)) {
+            Blink::forget('global-set-localizations-'.$global);
+        }
+
         $failed = NoindexMarkers::sync();
         if ($failed === []) {
             return;
