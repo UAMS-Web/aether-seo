@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+namespace UAMSWeb\Aether\Seo\Robots;
+
+use Illuminate\Support\Facades\Log;
+use Statamic\Facades\CP\Toast;
+
+/**
+ * Updates the marker files when the settings or the sites change.
+ *
+ * A marker that cannot be written is logged and shown to the person saving, and
+ * the save goes through.
+ */
+final class SyncNoindexMarkers
+{
+    /**
+     * Bring the markers up to date and report what failed.
+     */
+    public function handle(): void
+    {
+        $failed = NoindexMarkers::sync();
+        if ($failed === []) {
+            return;
+        }
+
+        Log::warning('aether-seo: the noindex markers could not be updated, so files may not follow the search engine setting.', ['files' => $failed]);
+        Toast::error('The setting was saved, but files such as PDFs and images may not follow it yet. Ask an administrator to run "php artisan seo:noindex-markers".');
+    }
+}

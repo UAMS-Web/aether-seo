@@ -41,6 +41,10 @@ It reads the published entries with a URL and reports each missing, placeholder,
 | `json` | `scanned`, `collections`, `sites` and `counts` keys | The `findings` key |
 | `csv` | Standard error | Standard output, with a header row |
 
+`php artisan seo:noindex-markers`. Since v0.5.0.
+
+It rebuilds the [marker files](Discouraging-search-engines-from-a-whole-site.md#marker-files) from the stored settings and names the sites they cover. It exits `0`, or `1` when a marker could not be written or removed.
+
 ## Fieldsets
 
 | Fieldset | Field | What it produces | Editor page |

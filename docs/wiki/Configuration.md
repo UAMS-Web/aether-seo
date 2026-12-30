@@ -31,6 +31,8 @@ Read by the `/robots.txt` route (since v0.2.0) and the `aether-seo::robots` part
 | `txt_global` | global set handle | `seo` | The global set holding the crawler rules. |
 | `txt_field` | field handle | `robots` | The plain-text field with the rules. Its default-site value is served for the whole domain. |
 | `txt_sitemap` | bool | `true` | Appends a blank line and `Sitemap: <default site URL>/sitemaps.xml`. |
+| `files.site_folders` | list of URL paths | empty | The paths holding one folder per site, named after the site's handle. A file in such a folder follows that site's toggle; any other file is covered only while every site has it on. See [Discouraging search engines](Discouraging-search-engines-from-a-whole-site.md#pdfs-images-and-other-files). Since v0.5.0. |
+| `files.marker_path` | directory path or `null` | `null` (`storage/aether-seo/noindex`) | Where the marker files the web server reads are written. Since v0.5.0. |
 
 ## `titles`
 

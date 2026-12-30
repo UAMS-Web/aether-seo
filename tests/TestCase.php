@@ -184,6 +184,9 @@ abstract class TestCase extends AddonTestCase
             }
         }
 
+        // Keep the noindex markers a saved global writes there too, not in the shared storage directory
+        config(['aether-seo.robots.files.marker_path' => $root.'/markers']);
+
         // Delete it once the test is done
         $this->beforeApplicationDestroyed(static function () use ($root): void {
             File::deleteDirectory($root);

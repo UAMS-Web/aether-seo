@@ -4,11 +4,22 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Seo;
 
+use Illuminate\Foundation\Http\Events\RequestHandled;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
+use Statamic\Events\GlobalSetDeleted;
+use Statamic\Events\GlobalSetSaved;
+use Statamic\Events\GlobalVariablesDeleted;
+use Statamic\Events\GlobalVariablesSaved;
+use Statamic\Events\SiteDeleted;
+use Statamic\Events\SiteSaved;
 use Statamic\Providers\AddonServiceProvider;
 use UAMSWeb\Aether\Seo\Console\AuditCommand;
+use UAMSWeb\Aether\Seo\Console\NoindexMarkersCommand;
 use UAMSWeb\Aether\Seo\Http\Controllers\RobotsController;
 use UAMSWeb\Aether\Seo\Http\Controllers\SitemapIndexController;
+use UAMSWeb\Aether\Seo\Http\NoindexFileResponse;
+use UAMSWeb\Aether\Seo\Robots\SyncNoindexMarkers;
 use UAMSWeb\Aether\Seo\Sitemaps\SitemapamicDefaults;
 use UAMSWeb\Aether\Seo\Sitemaps\SitemapInclusionRules;
 use UAMSWeb\Aether\Seo\Titles\DocumentTitles;
@@ -71,7 +82,15 @@ class ServiceProvider extends AddonServiceProvider
         $this->mergeSectionDefaults();
 
         // Register the Artisan commands, which Artisan resolves only when it starts
-        $this->commands([AuditCommand::class]);
+        $this->commands([AuditCommand::class, NoindexMarkersCommand::class]);
+
+        // Keep the noindex markers in step with the settings, and cover resized images
+        Event::listen([
+            GlobalSetSaved::class, GlobalSetDeleted::class,
+            GlobalVariablesSaved::class, GlobalVariablesDeleted::class,
+            SiteSaved::class, SiteDeleted::class,
+        ], SyncNoindexMarkers::class);
+        Event::listen(RequestHandled::class, NoindexFileResponse::class);
 
         // Expose the registered title formulas once every provider has booted
         $this->app->booted(static function (): void {
