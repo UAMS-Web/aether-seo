@@ -127,6 +127,8 @@ The partial writes one `<meta name="robots">` tag:
 - Otherwise the entry's toggles are combined, comma-separated, in this order: `noindex` (`robots_index_meta`), `nofollow` (`robots_follow_meta`), `noimageindex` (`robots_imageindex_meta`), `noarchive` (`robots_archive_meta`), `nosnippet` (`robots_snippet_meta`).
 - With no directive to write, the partial writes no tag.
 
+While the site-wide setting is on, the site's PDFs and images can carry `X-Robots-Tag: noindex, nofollow` too; that takes a web server rule, described in the wiki's [Discouraging search engines from a whole site](https://github.com/UAMS-Web/aether-seo/wiki/Discouraging-search-engines-from-a-whole-site).
+
 `robots_odp_meta` (noodp) is kept with the entry but never written, because no search engine reads the directive any more. A localization without its own values inherits its origin's toggles. `{{ aether_robots }}` returns the directives alone, for a layout that builds its own tag.
 
 ## robots.txt

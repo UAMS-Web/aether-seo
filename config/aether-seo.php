@@ -164,6 +164,20 @@ return [
         // Whether to append `Sitemap: <default site URL>/sitemaps.xml`.
         'txt_sitemap' => true,
 
+        // Keeping PDFs, images and other files out of search results while the
+        // toggle above is on. The web server sends those files, so it needs a
+        // rule that reads the marker files; the wiki page on discouraging
+        // search engines holds it. `site_folders` lists the URL paths that hold
+        // one folder per site, named after the site's handle, such as
+        // `assets/files`; a file anywhere else may be shared, and is covered
+        // only while every site has the toggle on. `marker_path` is where the
+        // markers are written, outside the web root; null means
+        // `storage/aether-seo/noindex`.
+        'files' => [
+            'site_folders' => [],
+            'marker_path' => null,
+        ],
+
     ],
 
     /*

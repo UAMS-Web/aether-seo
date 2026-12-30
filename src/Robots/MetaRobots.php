@@ -4,10 +4,7 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Seo\Robots;
 
-use Statamic\Contracts\Globals\GlobalSet as GlobalSetContract;
-use Statamic\Facades\GlobalSet;
 use Statamic\Facades\Site;
-use Statamic\Globals\Variables;
 use Statamic\Sites\Site as StatamicSite;
 use UAMSWeb\Aether\Seo\Canonical\CanonicalUrl;
 
@@ -57,7 +54,12 @@ final class MetaRobots
     public static function content(array $context): string
     {
         // Let the site-wide setting win over anything the entry stores
-        if (self::siteDiscouragesIndexing()) {
+        $site = Site::current();
+        // A narrowing guard for static analysis: the current site is always a site.
+        // owner: @joshdaugherty, review: 2027-01-29
+        // @pest-mutate-ignore: InstanceOfToTrue
+        $handle = $site instanceof StatamicSite ? $site->handle() : null;
+        if (is_string($handle) && SiteIndexing::discouraged($handle)) {
             return self::SITE_WIDE;
         }
 
@@ -70,28 +72,6 @@ final class MetaRobots
         }
 
         return implode(', ', $directives);
-    }
-
-    /**
-     * Whether the current site's settings ask search engines not to index it.
-     *
-     * @return bool True when the configured toggle is on for the current site.
-     */
-    private static function siteDiscouragesIndexing(): bool
-    {
-        // Read the configured handles; either one set to null turns the check off
-        $global = config('aether-seo.robots.meta_global');
-        $field = config('aether-seo.robots.meta_discourage_field');
-        $set = is_string($global) ? GlobalSet::findByHandle($global) : null;
-
-        // Read the toggle from the global set's variables for the current site, falling back to its origin
-        $site = Site::current();
-        // A narrowing guard for static analysis: the current site is always a site.
-        // @pest-mutate-ignore: InstanceOfToTrue
-        $handle = $site instanceof StatamicSite ? $site->handle() : null;
-        $variables = $set instanceof GlobalSetContract && is_string($handle) ? $set->in($handle) : null;
-
-        return is_string($field) && $variables instanceof Variables && self::isOn($variables->value($field));
     }
 
     /**

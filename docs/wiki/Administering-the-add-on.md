@@ -37,6 +37,10 @@ php please seo:audit --collection=pages --site=default --format=csv > audit.csv
 
 Its options, formats and exit codes are in [Tags, partials and fieldsets](Tags-partials-and-fieldsets.md#console-command); its limits are under [`audit`](Configuration.md#audit).
 
+## PDFs and images of a hidden site
+
+A site with *Discourage search engines* on also needs a web server rule for its files, and `php please seo:noindex-markers` after a deployment. See [Discouraging search engines from a whole site](Discouraging-search-engines-from-a-whole-site.md#pdfs-images-and-other-files).
+
 ## Sitemapamic
 
 [Sitemapamic](https://github.com/mitydigital/statamic-sitemapamic) serves each site's `sitemap.xml`; the add-on serves the index across sites at `/sitemaps.xml` and fills Sitemapamic's settings once the application has booted:
