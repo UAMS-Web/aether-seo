@@ -6,13 +6,14 @@
 	      `{{ aether_seo:keywords }}` choose the source fields from the `head` chains in
 	      `config/aether-seo.php`; this partial keeps the escaping and the guards. The
 	      `<title>`, robots, canonical and analytics tags are emitted elsewhere, so this
-	      partial does not repeat them. A host includes it with
+	      partial does not repeat them. The social titles are the entry's `document_title`
+	      when it has one, as the `<title>` element is, and its `title` otherwise. A host includes it with
 	      `{{ partial:aether-seo::seo_meta }}`.
 
 #}}
 
 	{{ $seo_description = {aether_seo:description} }}
-	{{ $seo_title = title ? title : site:name }}
+	{{ $seo_title = ( document_title && ! ( document_title | is_iterable ) ) ? document_title : ( title ? title : site:name ) }}
 	{{# The tag returns the asset id, not the asset: Glide resolves the id and keeps the focal
 	    point, while an asset's augmented array makes `{{ glide }}` throw a TypeError that its own
 	    handler does not catch, failing every page that carries a social image. #}}
