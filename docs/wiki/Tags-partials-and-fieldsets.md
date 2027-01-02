@@ -5,7 +5,7 @@ What a layout and a blueprint can use from the add-on, the route it serves and i
 | Partial | Writes | Notes |
 | --- | --- | --- |
 | `aether-seo::title` | `<title>` | The entry's `document_title`, then its stored `title`, then the site name, tags stripped and entities encoded. A term page and the [`titles.archive_collections`](Configuration.md#titles) get a heading and the site name. |
-| `aether-seo::seo_meta` | `description`, the `og:` tags, the `twitter:` tags, and `keywords` where configured | Sources come from [`head`](Configuration.md#head). Writes no title, robots, canonical or analytics tag. |
+| `aether-seo::seo_meta` | `description`, the `og:` tags, the `twitter:` tags, and `keywords` where configured | Sources come from [`head`](Configuration.md#head). `og:title` and `twitter:title` are the entry's `document_title` when it has one, then its stored `title`, then the site name, as the `<title>` is. Writes no title, robots, canonical or analytics tag. |
 | `aether-seo::canonical` | `<link rel="canonical">` | The stored override, registered sources, the origin entry, the entry's URL, then the current URL. The URL is entity-escaped. |
 | `aether-seo::robots` | `<meta name="robots">` | `noindex, nofollow` on every page while the [site-wide setting](Configuration.md#robots) is on; otherwise the entry's `robots_*_meta` toggles in the order noindex, nofollow, noimageindex, noarchive, nosnippet. No tag when nothing applies; `robots_odp_meta` is never written. Since v0.4.0. |
 | `aether-seo::term_heading` | A term archive's heading, such as "Posts in Category Events" | Can be included in a page `<h1>` too, so the wording lives in one place. |
