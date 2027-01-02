@@ -177,6 +177,37 @@ it('falls back to the site name when the title is rich text', function (): void 
         ->toContain('<meta name="twitter:title" content="UAMS">');
 });
 
+it('shares under the document title when the entry has one', function (): void {
+    // Render an entry whose document title differs from its heading
+    $html = seoMetaRender(['title' => 'Cardiology', 'document_title' => 'Cardiology: Conditions', 'site' => ['name' => 'UAMS']]);
+
+    // Expect both social titles to use the document title
+    expect($html)->toContain('<meta property="og:title" content="Cardiology: Conditions">')
+        ->toContain('<meta name="twitter:title" content="Cardiology: Conditions">')
+        ->not->toContain('content="Cardiology">');
+});
+
+it('shares under the title when the document title is empty or not text', function (mixed $documentTitle): void {
+    // Render an entry whose document title cannot be used
+    $html = seoMetaRender(['title' => 'Cardiology', 'document_title' => $documentTitle, 'site' => ['name' => 'UAMS']]);
+
+    // Expect the heading, as before
+    expect($html)->toContain('<meta property="og:title" content="Cardiology">')
+        ->toContain('<meta name="twitter:title" content="Cardiology">');
+})->with([
+    'an empty string' => [''],
+    'null' => [null],
+    'rich text' => [seoMetaBardDocument()],
+]);
+
+it('strips tags and encodes entities in the document title', function (): void {
+    // Render a document title carrying markup and quotes
+    $html = seoMetaRender(['title' => 'Page', 'document_title' => '<b>A</b> & "B"', 'site' => ['name' => 'UAMS']]);
+
+    // Expect the markup gone and the rest encoded
+    expect($html)->toContain('<meta property="og:title" content="A &amp; &quot;B&quot;">');
+});
+
 it('reads the description from the fields the config names', function (): void {
     // Name a site's own description field
     config(['aether-seo.head.description' => ['summary']]);
